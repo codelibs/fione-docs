@@ -88,7 +88,7 @@ PY
 wc -l credit-card-clients.csv
 ```
 
-`wc` should count 30001 lines (the header and 30,000 clients). If it counts 0, the download of the image or of `xlrd` failed; the error is shown above it.
+`wc` should count 30001 lines (the header and 30,000 clients). If it counts 0, the conversion failed; the error is shown above it.
 
 Then keep a few clients apart, so that you can later predict rows the model never learned from. Keep the header and the last 20 rows in `new-clients.csv`, and train on the other 29,980 rows in `train.csv`:
 

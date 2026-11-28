@@ -28,7 +28,7 @@ The data is SSDSE-A (SSDSE-市区町村), one of the Standardized Statistical Da
 - Source of the figures, as the page and the file's guide (解説) give it: the Statistics Bureau of Japan's 「統計でみる都道府県・市区町村のすがた（社会・人口統計体系）」 (System of Social and Demographic Statistics); each column comes from an official survey, such as the population census or the economic census
 - Terms: the page says that the use of its content follows NSTAC's site policy (「当サイトのご利用にあたって」, `https://www.nstac.go.jp/info/site-policy/`). Except for content to which other rules apply, the policy lets anyone copy, adapt and use the content, commercial use included; it follows the Government of Japan Standard Terms of Use (version 2.0) and is compatible with [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The policy notes that some content may carry third parties' rights.
 
-The SSDSE page asks for a source credit and gives an example for SSDSE-A; our first line below follows it, with the page's address. The site policy asks, when you edit or process the content, for a note that you did so, separate from the credit, and prohibits presenting the result as if NSTAC made it. We wrote that note in the form of the site policy's example:
+The SSDSE page asks for a source credit and gives an example for SSDSE-A; our first line below follows it, with the page's address. The site policy asks, when you edit or process the content, for a note that you did so, separate from the credit, and prohibits presenting the result as if NSTAC made it. We wrote the second line, the note, in the form of the site policy's example:
 
 > 出典：独立行政法人 統計センター SSDSE-市区町村（<https://www.nstac.go.jp/use/literacy/ssdse/>）
 >
@@ -126,7 +126,7 @@ wc -l train.csv new-areas.csv
 
 1. On **Projects**, create a project (we named it `area-marketing`) and open it.
 2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 1,566 rows, 129 columns and 0% empty cells, with the Japanese column names.
-3. Under **What do you want to predict?**, choose `人口1万人当たり飲食店数`. Fione reads it as a **Number** and suggests regression.
+3. Under **What do you want to predict?**, choose `人口1万人当たり飲食店数`. Fione reads it as a **Number** and suggests **Regression**.
 4. Under **Which columns should the model learn from?**, Fione has unchecked `地域コード` and four public finance columns (see below). Uncheck `市区町村`, `飲食店数`, `事業所数（民営）`, `事業所数（民営）（宿泊業、飲食サービス業）`, `従業者数（民営）` and `従業者数（民営）（宿泊業、飲食サービス業）`. 117 columns stay checked.
 5. Under **Prediction type**, keep **Regression**.
 6. Under **Maximum run time**, choose **10 min**. Fione starts at 3 min; a longer run can try more models.

@@ -124,6 +124,7 @@ When training ends, the page moves on to the **Prediction summary**.
 In our run:
 
 - **Rating**: 5 out of 5. "On rows it did not learn from, the model was right about 97% of the time. Always guessing the most common answer would be right 84% of the time."
+- **Guide**: "Excellent! The model predicts very well. Let's put it to work on new data."
 - **About this model**: a blend of 6 models, 186 models tried, training time 6:13.
 - **Most useful inputs**: `Status` 13%, `Seconds of Use` 12%, `Frequency of use` 11%, `Subscription  Length` 11%, `Call  Failure` 11%.
 

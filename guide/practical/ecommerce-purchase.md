@@ -28,7 +28,7 @@ The data is the Online Shoppers Purchasing Intention Dataset from the UCI Machin
 - DOI: [10.24432/C5F88Q](https://doi.org/10.24432/C5F88Q)
 - Licence: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
 
-Attribution: Sakar, C. & Kastro, Y. (2018). Online Shoppers Purchasing Intention Dataset [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5F88Q. What we changed: we set the last 20 rows aside to try predictions on (see [Prepare the CSV](#prepare-the-csv)); no value was changed.
+Attribution (UCI's citation): Sakar, C. & Kastro, Y. (2018). Online Shoppers Purchasing Intention Dataset [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5F88Q. What we changed: we set the last 20 rows aside to try predictions on (see [Prepare the CSV](#prepare-the-csv)); no value was changed.
 
 In an empty directory, download and unpack it:
 
@@ -63,7 +63,7 @@ Administrative,Administrative_Duration,Informational,Informational_Duration,Prod
 3,100.5,0,0,95,1453.640882,0.002105263,0.012761333,0,0,Dec,2,2,3,2,New_Visitor,FALSE,FALSE
 ```
 
-`PageValues` is worth a look before training, because it is close to the answer. It is above 0 in 81% of the sessions that bought and in 11% of the others. Whether to keep a column like this depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? UCI defines Page Value as "the average value for a web page that a user visited before completing an e-commerce transaction". We read this as a figure for each page, worked out from purchases that followed visits to that page, and so as a value that can be looked up for the pages a visitor has already viewed while the visit is going on. On that reading we keep it. UCI does not say whether a session's value leaves out that session's own purchase; if it does not, our first run's figures are likely to be higher than a live site would get. Before you do the same, check two things on your site: that it can give, during a visit, the page value of each page viewed so far, and that this value comes from earlier visits, not from the visit you are predicting. If it cannot, leave `PageValues` out and expect results like our second run in [Read the results](#read-the-results).
+`PageValues` is worth a look before training, because it is close to the answer. It is above 0 in 81% of the sessions that bought and in 11% of the others. Whether to keep a column like this depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? UCI defines Page Value as "the average value for a web page that a user visited before completing an e-commerce transaction". We read this as a figure for each page, worked out from purchases that followed visits to that page, and so as a value that can be looked up for the pages a visitor has already viewed while the visit is going on. On that reading we keep it. UCI does not say whether a session's value leaves out that session's own purchase; if it does not, our first run's figures may be higher than a live site would get. Before you do the same, check two things on your site: that it can give, during a visit, the page value of each page viewed so far, and that this value comes from earlier visits, not from the visit you are predicting. If it cannot, leave `PageValues` out and expect results like our second run in [Read the results](#read-the-results).
 
 ## Prepare the CSV
 
@@ -97,6 +97,7 @@ When training ends, the page moves on to the **Prediction summary**.
 In our run:
 
 - **Rating**: 2 out of 5. "On rows it did not learn from, the model was right about 90% of the time. Always guessing the most common answer would be right 85% of the time."
+- **Guide**: "The model is a little better than guessing. More rows, more useful columns or a longer run may help."
 - **About this model**: a blend of 7 models, 180 models tried, training time 6:16.
 - **Most useful inputs**: `PageValues` 51%, `Month` 16%, `ExitRates` 6%, `BounceRates` 4%, `Administrative` 3%.
 
@@ -110,7 +111,7 @@ Press **Open advanced details** and open the **Metrics** tab. It shows the figur
 
 The `True`/`False` answer is the more likely of the two (the model's **Choosing the predicted class** setting is **Most likely class**). A store does not have to use that cut-off. It can rank visits by the probability and act on the top of the list, or pick its own cut-off: lower to reach more buyers at the cost of more offers to visits that would not buy, higher to make fewer, surer offers.
 
-**Most useful inputs** is captioned "The columns that moved the predictions most, as a share of all the columns' effect." Fione works this out on its own shortly after training (about 7 seconds after it in our run), by explaining the model's predictions on rows of the training data. The page value of the pages viewed (`PageValues`) accounts for about half of the effect, then the month (`Month`), then the exit and bounce rates (`ExitRates`, `BounceRates`) and the number of administrative pages viewed (`Administrative`). Until that explanation is done, the summary shows a different list instead, captioned "The columns the model relied on most, as a share of all it used." and based on the training's own measure; that list stays on the **Importance** tab (in our run `PageValues` 46%, `Month` 15%, `ExitRates` 6%, `ProductRelated_Duration` 4%, `ProductRelated` 4%).
+**Most useful inputs** is captioned "The columns that moved the predictions most, as a share of all the columns' effect." Fione works this out on its own shortly after training (about 8 seconds after it in our run), by explaining the model's predictions on rows of the training data. The page value of the pages viewed (`PageValues`) accounts for about half of the effect, then the month (`Month`), then the exit and bounce rates (`ExitRates`, `BounceRates`) and the number of administrative pages viewed (`Administrative`). Until that explanation is done, the summary shows a different list instead, captioned "The columns the model relied on most, as a share of all it used." and based on the training's own measure; that list stays on the **Importance** tab (in our run `PageValues` 46%, `Month` 15%, `ExitRates` 6%, `ProductRelated_Duration` 4%, `ProductRelated` 4%).
 
 To see how much the model depends on `PageValues`, we trained a second model in the same way without it: it got 1 out of 5. Its accuracy, about 85%, is about the same as that of always guessing "no", but it still ranks visits: the 10% it rated most likely to buy bought about 3 times as often as the average visit (**AUC** 0.79, **Top-10% lift** 3.0). With `PageValues` the same figures were 0.94 and 5.1, so much of what the model can tell comes from that column.
 

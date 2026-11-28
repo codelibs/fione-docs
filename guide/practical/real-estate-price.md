@@ -27,7 +27,7 @@ The data is the transaction price information (不動産取引価格情報) that
 - Publisher: Ministry of Land, Infrastructure, Transport and Tourism (国土交通省)
 - Terms: the site's terms of use (利用約款, in the site's menu) apply the [Public Data License 1.0 (公共データ利用規約（第1.0版）, PDL1.0)](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0) to its content, which allows commercial use. The site's list of content sources (コンテンツの出典, in the menu) marks 不動産取引価格情報 as available for commercial use. The terms state that the Japanese text is authoritative.
 
-The terms ask for this credit when you use the content, and, when you edit or process it, a separate note of the name of the content used and of the fact that it was edited or processed. We wrote that note in the form of the terms' example:
+The terms ask for this credit when you use the content, and, when you edit or process it, a separate note of the name of the content used and of the fact that it was edited or processed. We wrote the second line, the note, in the form of the terms' example:
 
 > 出典：国土交通省　不動産情報ライブラリ（<https://www.reinfolib.mlit.go.jp/>）
 >
@@ -147,7 +147,7 @@ wc -l train.csv new-sales.csv
 
 ![Training settings for train.csv, with 取引価格（総額） to predict, Regression, 種類, 価格情報区分, 都道府県名 and 取引時期 unchecked, a maximum run time of 10 minutes and Logarithm (log1p) for Learning the target](./img/real-estate-price-settings.png)
 
-Under **Learning the target**: ""Logarithm" learns log(1 + value) of the column to predict and gives predictions in its own units again." The predictions, the rating and the **Metrics** tab are all in yen. The training job notes that the models are still ranked by their error in yen: "the models learn the target as log1p, but sort_metric 'rmse' ranks them in the target's own units". In our run, the training job's page (**Training job** on the **Overview** tab of **Open advanced details**, then **See details**) also noted that the rows of one municipality are together in the file:
+Under **Learning the target**: ""Logarithm" learns log(1 + value) of the column to predict and gives predictions in its own units again. It suits values of 0 or more that are skewed and scored by relative error (such as RMSLE); every value must be above -1. For regression only." The predictions, the rating and the **Metrics** tab are all in yen. The training job notes that the models are still ranked by their error in yen: "the models learn the target as log1p, but sort_metric 'rmse' ranks them in the target's own units". In our run, the training job's page (**Training job** on the **Overview** tab of **Open advanced details**, then **See details**) also noted that the rows of one municipality are together in the file:
 
 > '市区町村コード' never decreases down the rows and each of its 50 values covers about 256 rows, so the rows may be sorted by time, or the rows of one value may belong together. The validation shuffles the rows: if the model will predict rows from later times or other groups, the score is probably much better than it will be; name that column as time_column, or as cv_group_column if the rows of one value belong together
 
@@ -168,10 +168,10 @@ The figures are in yen. The simple guess is the average price, about 55,000,000 
 
 Press **Open advanced details** and open the **Metrics** tab. Its figures are "Measured on rows the models did not learn from (cross-validation), for the final blend.", here "From the cross-validation predictions of 12,776 training rows." In our run:
 
-- **RMSE** 33,313,382 yen: "Typical size of the error, in the column's own units." The figure the rating uses.
-- **MAE** 9,094,841 yen: "Average size of the error, in the column's own units." On average, the estimate was about 9,100,000 yen off.
+- **RMSE** 33,313,382 yen: "Typical size of the error, in the column's own units. Lower is better." The figure the rating uses.
+- **MAE** 9,094,841 yen: "Average size of the error, in the column's own units. Lower is better." On average, the estimate was about 9,100,000 yen off.
 - **Median absolute error** 3,985,177 yen: for half of the units the estimate was within about 4,000,000 yen.
-- **MAPE** 0.173: "Average error as a share of the true value (0.1 is 10%)." On average the estimate was 17% off the price.
+- **MAPE** 0.173: "Average error as a share of the true value (0.1 is 10%). Needs values other than 0. Lower is better." On average the estimate was 17% off the price.
 - **R²** 0.79: "Share of the variation explained: 1 is perfect, 0 is no better than the average."
 
 For pricing, the median error and MAPE are the figures to use: they say how far off the estimate for one unit typically is, in yen and as a share of its price. The **Residuals** part of the tab shows that the estimates were furthest below the price at the top: for the tenth of the units with the highest estimates (171,111,000 yen on average), the actual prices were on average 16,742,500 yen higher.
@@ -180,7 +180,7 @@ For pricing, the median error and MAPE are the figures to use: they say how far 
 
 Two more runs show what the choices above change. Each used the same inputs and run time:
 
-- With the extreme sale: trained on the first three quarters with the 16,000,000,000 yen sale kept, the model got 1 out of 5: "typically off by about 137,729,236. Always guessing the average would be off by about 158,371,784.", with the guide "This model could not beat a simple guess yet." Its other figures barely moved (**MAE** 10,303,513 yen, **Median absolute error** 4,037,262 yen, **MAPE** 0.173), and on the fourth quarter it did as well as the model above (see [Make predictions](#make-predictions)). Its **Residuals** show one row predicted about 15,000,000,000 yen too low, the last bin; by our arithmetic, that one error alone makes an RMSE of about 130,000,000 yen over the 12,777 rows. So the one sale made both the typical error and the spread, and so the rating, while the model itself was about the same.
+- With the extreme sale: trained on the first three quarters with the 16,000,000,000 yen sale kept, the model got 1 out of 5: "typically off by about 137,729,236. Always guessing the average would be off by about 158,371,784.", with the guide "This model could not beat a simple guess yet. Check that the column to predict is the right one and that the input columns relate to it, then run again." Its other figures barely moved (**MAE** 10,303,513 yen, **Median absolute error** 4,037,262 yen, **MAPE** 0.173), and on the fourth quarter it did as well as the model above (see [Make predictions](#make-predictions)). Its **Residuals** show one row predicted about 15,000,000,000 yen too low, the last bin; by our arithmetic, that one error alone makes an RMSE of about 130,000,000 yen over the 12,777 rows. So the one sale made both the typical error and the spread, and so the rating, while the model itself was about the same.
 - With **Learning the target** at **As it is**: without the logarithm, the model also got 3 out of 5 ("typically off by about 33,942,688"), but its typical unit was further off: **MAE** 11,048,665 yen, **Median absolute error** 5,320,185 yen and **MAPE** 0.244, against 9,094,841, 3,985,177 and 0.173 above.
 
 ## Make predictions
@@ -254,7 +254,7 @@ Send each value as it is written in the file. In our run:
 - Every column in `names` but the answer has to be in the row, even when it is empty: leaving out `取引の事情等` gave an error for the row ("missing columns"). Send an empty value as `null`, which gave the same price as **Make predictions**; an empty string `""` gave 106,860,176 yen for the Ariake unit instead.
 - `建築年` as `"2019年"` gave 133,532,738 yen; as the number `2019` or the string `"2019"`, 117,679,391 yen, with no warning.
 - Half-width letters where the file has full-width ones also changed the estimate silently: `"3LDK"` gave 122,971,410 yen and `"RC"` 129,108,398 yen.
-- `最寄駅：距離（分）` as the number `7` or the string `"7"`, and `市区町村コード` as a number or a string, gave the same value. Adding `取引時期` or `種類` to a row changed nothing.
+- `最寄駅：距離（分）` as the number `7` or the string `"7"`, and `市区町村コード` as a number or a string, gave the same value. Adding `取引時期` and `種類` to a row changed nothing.
 
 ## From an AI tool
 

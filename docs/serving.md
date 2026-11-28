@@ -9,7 +9,7 @@ Fione Serving is a small prediction API for one trained model. You download the 
 
 ## Get the image
 
-The image is built from the Fione repository. Prebuilt images tagged `snapshot` are also published, for models trained by the `snapshot` image of Fione (see [Practical guides](/guide/practical/)). It must be built with the **same `FIONE_IMAGE_TAG` as the `fione` image** that trained the model, because a model records that tag and the serving image refuses models of another tag.
+The image is built from the Fione repository. Prebuilt images tagged `snapshot` are also published, for models trained by the `snapshot` image of Fione (see [Practical guides](/guide/practical/)). Either way, the serving image must have the **same tag as the `fione` image** that trained the model (the same `FIONE_IMAGE_TAG` when you build it), because a model records that tag and the serving image refuses models of another tag.
 
 With Docker Compose, from the repository root (the tag comes from `docker/.env`, default `dev`):
 

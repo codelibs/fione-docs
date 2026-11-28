@@ -28,7 +28,7 @@ The data is the SMS Spam Collection from the UCI Machine Learning Repository:
 - DOI: [10.24432/C5CC84](https://doi.org/10.24432/C5CC84)
 - Licence: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
 
-Attribution: Almeida, T. & Hidalgo, J. (2011). SMS Spam Collection [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CC84. What we changed: we turned the file into a CSV with a header row, kept one copy of each repeated message, and set the last 500 messages aside to try predictions on (see [Prepare the CSV](#prepare-the-csv)); no message was changed.
+Attribution (UCI's citation): Almeida, T. & Hidalgo, J. (2011). SMS Spam Collection [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CC84. What we changed: we turned the file into a CSV with a header row, kept one copy of each repeated message, and set the last 500 messages aside to try predictions on (see [Prepare the CSV](#prepare-the-csv)); no message was changed.
 
 The `readme` in the download has terms of its own besides the CC BY 4.0 licence on the UCI page: the two creators hold the copyright, the collection is provided as it is, without warranty and with a limitation of liability, and users agree to indemnify the copyright holders against claims arising from their use. The creators also ask, as a request ("We would appreciate if"), that you cite their paper and web page and send them a message when you use it.
 
@@ -108,6 +108,7 @@ When training ends, the page moves on to the **Prediction summary**.
 In our run:
 
 - **Rating**: 5 out of 5. "On rows it did not learn from, the model was right about 99% of the time. Always guessing the most common answer would be right 87% of the time."
+- **Guide**: "Excellent! The model predicts very well. Let's put it to work on new data."
 - **About this model**: a blend of 5 models, 260 models tried, training time 6:39.
 - **Most useful inputs**: `text` 100%. With one input column, this list has nothing to compare; the **Importance** tab shows the same.
 

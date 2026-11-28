@@ -30,7 +30,7 @@ description: 応用編。住宅の 10 分ごとの電力量のデータで Fione
 - DOI: [10.24432/C5VC8G](https://doi.org/10.24432/C5VC8G)
 - ライセンス: [クリエイティブ・コモンズ 表示 4.0 国際(CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.ja)
 
-出典表示: Candanedo, L. (2017). Appliances Energy Prediction [Dataset]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5VC8G>. UCI のページは、このデータを紹介した論文として L. Candanedo, V. Feldheim, Dominique Deramaix, "Data driven prediction models of energy use of appliances in a low-energy house", Energy and Buildings, Volume 140 (2017) を挙げています。作成者のリポジトリ <https://github.com/LuisM78/Appliances-energy-prediction-data> へのリンクもあり、列の説明と R のスクリプトが置かれています。
+帰属表示(UCI の引用表記): Candanedo, L. (2017). Appliances Energy Prediction [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5VC8G. UCI のページは、このデータを紹介した論文として L. Candanedo, V. Feldheim, Dominique Deramaix, "Data driven prediction models of energy use of appliances in a low-energy house", Energy and Buildings, Volume 140 (2017) を挙げています。作成者のリポジトリ <https://github.com/LuisM78/Appliances-energy-prediction-data> へのリンクもあり、列の説明と R のスクリプトが置かれています。
 
 変更点: 2016 年 5 月 20 日以降の記録を、予測を試すために取り分けました([CSV を準備する](#csv-を準備する) を参照)。値は変更していません。
 
@@ -133,7 +133,7 @@ grep -v '^"2016-05-2' energydata_complete.csv > train.csv
 
 これらの値の差が、このデータの性質を表しています。大半の記録は小さく似通っていて、モデルはそれをおおまかに予測します。一方、1 回の記録で数百 Wh になる短い急増は、時刻、天気、部屋の値からは読めず、これが RMSE を大きくしています。タブの**残差**の部分にそれが表れています。数百 Wh の大きな誤差はすべて、モデルが低く予測した記録です(実際 − 予測は +700 Wh を超えるところまであり、逆向きは約 −150 までです)。
 
-**役に立った入力する列**には「予測を最も動かした列と、全列の効果に対するその割合です。」という説明が付いています。Fione は学習のすぐ後に(私たちの実行では約 3 秒後)、自動的にこれを求めます。台所(`RH_1`)と居間(`RH_2`)の湿度、洗濯室の温度(`T3`)が上位で、`date` と `lights` が続きます。**重要度**タブには学習そのものの尺度による一覧「モデルが最も頼りにした列と、その割合です。」が残り、そこでは `date` が 55% で最上位、`lights` が 8%、`T3` が 5% と続きます。2 つの一覧は入力の順位が違います。それぞれの求め方は [モデルの説明のガイド](/ja/guide/explanations#importance) にあります。
+**役に立った入力する列**には「予測を最も動かした列と、全列の効果に対するその割合です。」という説明が付いています。Fione は学習のすぐ後に(私たちの実行では約 3 秒後)、学習データの行でモデルの予測を自動的に説明し、この割合を求めます。台所(`RH_1`)と居間(`RH_2`)の湿度、洗濯室の温度(`T3`)が上位で、`date` と `lights` が続きます。この説明が終わるまでは、サマリーに「モデルが最も頼りにした列と、その割合です。」という説明の付いた、学習そのものの尺度による別の一覧が表示されます。この一覧は**重要度**タブに残り、そこでは `date` が 55% で最上位、`lights` が 8%、`T3` が 5% と続きます。2 つの一覧は入力の順位が違います。それぞれの求め方は [モデルの説明のガイド](/ja/guide/explanations#importance) にあります。
 
 ### ランダムな列からわかること
 

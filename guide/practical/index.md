@@ -1,5 +1,5 @@
 ---
-title: "Practical guides: Fione on real business data"
+title: "Practical guides: Fione on open data for business problems"
 description: "Fione on open data for business problems, from the CSV to a model served as an API: starting Fione, the common steps, serving and the data rules."
 ---
 

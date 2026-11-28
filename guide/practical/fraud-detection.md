@@ -1,6 +1,6 @@
 ---
 title: "Practical guide: flag card transactions that may be fraud"
-description: "Train a Fione model on the ULB credit card fraud data that rates each transaction's risk of fraud, read it when fraud is very rare, and choose a cut-off by cost."
+description: "Train a Fione model on the ULB card fraud data that rates each transaction's risk of fraud, read it when fraud is very rare, and set a cut-off by cost."
 ---
 
 # Flag card transactions that may be fraud
@@ -108,7 +108,7 @@ Keep `Time` and `Class` in both files: you will uncheck `Time` in Fione, and the
 
 ![Data analysis for train.csv, with Class to predict, Time unchecked, Classification and 30 min](./img/fraud-detection-analyze.png)
 
-When training ends, the page moves on to the **Prediction summary**. Fione loads the whole file into memory (see [Known limitations](/docs/known-limitations)). In our run, on a 16-core Mac, the Fione container used about 1.2 GiB before the run and at most about 4.1 GiB while training, by `docker stats`; the upload and analysis took a few seconds. That peak is above the "at least 4 GB of RAM" that Known limitations gives as a starting point, so allow more memory for a file of this size.
+When training ends, the page moves on to the **Prediction summary**. Fione loads the whole file into memory (see [Known limitations](/docs/known-limitations)). In our run, on a 16-core Mac, `docker stats` showed the Fione container at about 1.2 GiB just before the run, and its highest reading while training was about 4.1 GiB; the upload and analysis took a few seconds. For a file of this size, give Docker memory well above that.
 
 ## Read the results
 
@@ -126,9 +126,9 @@ With fraud this rare, the share of right answers says almost nothing: a "model" 
 Press **Open advanced details** and open the **Metrics** tab. It shows the figures measured on rows the models did not learn from. In our run:
 
 - **Precision** 0.961 and **Recall** 0.817: of the 427 frauds in `train.csv`, the model said `1` for 349 and missed 78; it said `1` for 363 transactions, so 14 were false alarms among more than 234,000 ordinary ones.
-- **Confusion matrix**: the tab draws it from a random sample of 200,000 of the training rows, as it says. There, of 366 frauds the model said `1` for 300 (82%) and missed 66; of 199,634 ordinary transactions it said `1` for 10.
+- **Confusion matrix**: the tab draws it from a random sample of 200,000 of the training rows, as it says. There, of 366 frauds the model said `1` for 300 (82%) and missed 66; of 199,634 ordinary transactions it said `1` for 10. The rating's 82% and 97% agree with this sample (300 of the 310 transactions it called a fraud were one); over all the training rows, **Precision** is 0.961.
 - **AUC** 0.98 (0.5 is guessing, 1 is perfect): take one fraud and one ordinary transaction, and the model gives the fraud the higher probability about 98% of the time.
-- **Average precision** 0.88: "How well the true cases are ranked first; it suits rare cases." On the **Overview** tab, the **Ranking metric** is **Average precision (classification)**: Fione picked it to compare the models it tried, as the answer is rare. The creators also recommend measuring with the area under the precision-recall curve here, not with accuracy.
+- **Average precision** 0.88: "How well the true cases are ranked first; it suits rare cases. Higher is better." On the **Overview** tab, the **Ranking metric** is **Average precision (classification)**: Fione picked it to compare the models it tried, as the answer is rare. The creators also recommend measuring with the area under the precision-recall curve here, not with accuracy.
 
 These figures come from rows of the same data, set aside in turn while the models learn; because no time order is set, Fione shuffles the rows before setting them aside. The transactions you set aside in `new-transactions.csv` are a check of another kind: they are later than every training row. [Make predictions](#make-predictions) shows how the model does on them.
 
