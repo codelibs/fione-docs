@@ -24,7 +24,7 @@ Compose 構成で `docker/.env` が効くのは、[Compose の変数](#compose-�
 | `FIONE_S3_ACCESS_KEY` | 未設定 | S3 のアクセスキー。Compose は `docker/.env` から取ります。 | 必ず自分の値を設定してください。 |
 | `FIONE_S3_SECRET_KEY` | 未設定 | S3 のシークレットキー。Compose は `docker/.env` から取ります。 | 必ず自分の値を設定してください。 |
 | `FIONE_S3_REGION` | `us-east-1` | S3 のリージョン名。 | `us-east-1` 以外の AWS S3 を使うとき。 |
-| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | アップロードの本文の最大サイズ。データセット、モデルのインポート (こちらは 512 MiB まで)、Python モジュールに適用されます。 | 上限を増減したいとき ([一時領域](#一時領域)に注意)。 |
+| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | アップロードの本文の最大サイズ。データセット、モデルのインポート (いずれにせよ 512 MiB まで)、Python モジュール (256 KB まで) に適用されます。 | 上限を増減したいとき ([一時領域](#一時領域)に注意)。 |
 
 ### ジョブとモデル
 

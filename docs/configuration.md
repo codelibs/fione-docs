@@ -24,7 +24,7 @@ Read by the `fione` container at start. Booleans accept `true` / `false`.
 | `FIONE_S3_ACCESS_KEY` | unset | The S3 access key. Compose takes it from `docker/.env`. | Always set your own. |
 | `FIONE_S3_SECRET_KEY` | unset | The S3 secret key. Compose takes it from `docker/.env`. | Always set your own. |
 | `FIONE_S3_REGION` | `us-east-1` | The S3 region name. | For AWS S3 outside `us-east-1`. |
-| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | The largest upload body: a dataset, a model import (which is also capped at 512 MiB) or a Python module. | To allow bigger or smaller uploads (mind the [temporary space](#temporary-space)). |
+| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | The largest upload body: a dataset, a model import (at most 512 MiB in any case) or a Python module (at most 256 KB). | To allow bigger or smaller uploads (mind the [temporary space](#temporary-space)). |
 
 ### Jobs and models
 
