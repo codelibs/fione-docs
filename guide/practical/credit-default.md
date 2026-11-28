@@ -37,14 +37,14 @@ curl -LO https://archive.ics.uci.edu/static/public/350/default+of+credit+card+cl
 unzip default+of+credit+card+clients.zip
 ```
 
-The zip holds one file, `default of credit card clients.xls` (about 5.3 MB; the name has spaces in it). It is an Excel file in the older `.xls` format, not a CSV, so Fione cannot read it as it is. Its one sheet has two header rows: the first holds the codes `X1` to `X23` and `Y`, the second the column names. Below them are 30,000 rows and 25 columns, all whole numbers, and no empty cells. According to UCI, the data is about the default payments of credit card clients in Taiwan.
+The zip holds one file, `default of credit card clients.xls` (about 5.3 MB; the name has spaces in it). It is an Excel file in the older `.xls` format, not a CSV, and Fione takes CSV files. Its one sheet has two header rows: the first holds the codes `X1` to `X23` and `Y`, the second the column names. Below them are 30,000 rows and 25 columns, all whole numbers, and no empty cells. According to UCI, the data is about the default payments of credit card clients in Taiwan.
 
 ## The data
 
 | Column | What it holds |
 |---|---|
 | `ID` | `1` to `30000`, in file order (UCI gives no description) |
-| `LIMIT_BAL` | Amount of credit given, in New Taiwan dollars, including the family (supplementary) cards |
+| `LIMIT_BAL` | Amount of credit given, in New Taiwan dollars, including the client's family (supplementary) credit |
 | `SEX` | `1` male, `2` female |
 | `EDUCATION` | `1` graduate school, `2` university, `3` high school, `4` others |
 | `MARRIAGE` | `1` married, `2` single, `3` others |
@@ -54,7 +54,7 @@ The zip holds one file, `default of credit card clients.xls` (about 5.3 MB; the 
 | `PAY_AMT1` … `PAY_AMT6` | Amount paid, September (`1`) back to April 2005 (`6`) |
 | `default payment next month` | The answer: `1` if the client defaulted, `0` if not |
 
-There is no `PAY_1`: the September status is `PAY_0`. UCI describes the inputs as covering April to September 2005 and the answer as "default payment next month"; it does not say more about which month that is or what counts as a default.
+There is no `PAY_1`: the September status is `PAY_0`. UCI describes the repayment, bill and payment columns as covering April to September 2005 and the answer as "default payment next month"; it does not say more about which month that is or what counts as a default.
 
 `default payment next month` is `1` for 6,636 of the 30,000 rows (22.1%). Three ordinary rows, a client who defaulted after paying late, and two who paid:
 
@@ -67,7 +67,7 @@ ID,LIMIT_BAL,SEX,EDUCATION,MARRIAGE,AGE,PAY_0,PAY_2,PAY_3,PAY_4,PAY_5,PAY_6,BILL
 
 Before training, look at three things.
 
-First, the codes. `SEX`, `EDUCATION`, `MARRIAGE` and the `PAY_` columns hold numbers that stand for categories or statuses, and the file uses values that UCI does not describe. The `PAY_` columns mostly hold `0` (95,919 of the 180,000 values) and `-2` (24,415), neither of which is on UCI's scale, and they never reach `9`. `EDUCATION` has `0`, `5` or `6` in 345 rows, and `MARRIAGE` has `0` in 54. The `1` ("one month late") is common in September (3,688 rows) but rare in the other months (28 rows in August, at most 4 in the months before). We do not know what these values mean, so we leave them as they are and let the model learn from them. With your own data, write down what each code means before you train.
+First, the codes. `SEX`, `EDUCATION`, `MARRIAGE` and the `PAY_` columns hold numbers that stand for categories or statuses, and the file uses values that UCI does not describe. Over half of the values in the `PAY_` columns are `0` (95,919 of 180,000), and another 24,415 are `-2`; neither is on UCI's scale, and the columns never reach `9`. `EDUCATION` has `0`, `5` or `6` in 345 rows, and `MARRIAGE` has `0` in 54. The `1` ("one month late") is common in September (3,688 rows) but rare in the other months (28 rows in August, at most 4 in the months before). We do not know what these values mean, so we leave them as they are and let the model learn from them. With your own data, write down what each code means before you train.
 
 Second, the timing. Whether to keep a column depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? By UCI's description, the repayment status, bill and payment columns cover April to September 2005, before the "next month" whose payment is predicted; the credit limit, sex, education, marital status and age describe the client, and UCI does not say when they were recorded. None of them is described as computed from the outcome, so we keep them all. The September status (`PAY_0`) is the closest to the answer: of the clients one month or more late in September, 50% defaulted (3,429 of 6,818), against 14% of the others. With your own data, check that the latest status you feed the model is one you have before the payment you are predicting, and not one updated after it was missed.
 
@@ -75,7 +75,7 @@ Third, `SEX`, `AGE`, `EDUCATION` and `MARRIAGE`. They describe the client, not h
 
 ## Prepare the CSV
 
-The Excel file has to become a CSV first. Python's standard library cannot read `.xls` files, so the command below runs a short Python script in a throwaway `python` container with the `xlrd` package, which reads them. You already need Docker to run Fione; the command also needs network access to download the `python:3.12-slim` image and `xlrd` the first time. It keeps the second header row as the CSV's header, writes every number without a decimal point, and saves the result as `credit-card-clients.csv`:
+The Excel file has to become a CSV first. Python's standard library cannot read `.xls` files, so the command below runs a short Python script in a throwaway `python` container with the `xlrd` package, which reads them. You already need Docker to run Fione; the command also needs network access, to download the `python:3.12-slim` image the first time and to install `xlrd` into the throwaway container each time. It keeps the second header row as the CSV's header, writes every number without a decimal point, and saves the result as `credit-card-clients.csv`:
 
 ```sh
 docker run --rm -i -v "$PWD:/data:ro" python:3.12-slim sh -c 'pip install -q --disable-pip-version-check --root-user-action=ignore xlrd==2.0.2 >&2 && python -' > credit-card-clients.csv <<'PY'
@@ -99,7 +99,7 @@ head -n 29981 credit-card-clients.csv > train.csv
 
 Of the 20 clients set aside, 6 defaulted. The rows of the file are not in random order: the last 200 are all men (`SEX` `1`), and so are the 20 set aside. They are fine for trying predictions, but they are not a fair sample of all the clients.
 
-Keep `ID` in both files. It does not help predict, but it is the only way to match a prediction to an account.
+Keep `ID` in both files. The model does not use it (Fione unchecks it, see below), but it is the only way to match a prediction to an account.
 
 ## Train the model
 
