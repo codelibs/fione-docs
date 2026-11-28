@@ -67,10 +67,23 @@ def _ecommerce(data: Path) -> Path:
     return data / "train.csv"
 
 
+def _telecom_churn(data: Path) -> Path:
+    """As the page's ``python3`` command: drop the exact copies of earlier rows, then the last
+    20 customers go to ``new-customers.csv`` (with the header), the others to ``train.csv``."""
+    lines = (data / "Customer Churn.csv").read_bytes().splitlines(keepends=True)
+    rows = list(dict.fromkeys(lines[1:]))  # first occurrence of each row, in file order
+    (data / "new-customers.csv").write_bytes(b"".join(lines[:1] + rows[-20:]))
+    (data / "train.csv").write_bytes(b"".join(lines[:1] + rows[:-20]))
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
 CASES: dict[str, Case] = {
     "ecommerce-purchase": Case(
         prepare=_ecommerce, target="Revenue", task="classification", minutes=10
+    ),
+    "telecom-churn": Case(
+        prepare=_telecom_churn, target="Churn", task="classification", minutes=10
     ),
 }
 
