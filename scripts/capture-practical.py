@@ -63,7 +63,8 @@ class Case:
     exclude: tuple[str, ...] = ()  # input columns to uncheck
     minutes: int = 3  # Maximum run time
     row_order: str | None = None  # the column for "Order of the rows in time" (Training settings)
-    shots: tuple[str, ...] = ("analyze", "summary")  # pages to capture: analyze, progress, summary
+    # pages to capture: analyze, settings (Training settings), progress, summary
+    shots: tuple[str, ...] = ("analyze", "summary")
 
 
 def _ecommerce(data: Path) -> Path:
@@ -142,6 +143,16 @@ def _predictive_maintenance(data: Path) -> Path:
     return data / "train.csv"
 
 
+def _bike_demand(data: Path) -> Path:
+    """As the page's ``grep`` commands on ``hour.csv``: the hours of December 2012 go to
+    ``new-hours.csv`` (with the header), the others to ``train.csv``."""
+    lines = (data / "hour.csv").read_bytes().splitlines(keepends=True)
+    december = [line for line in lines if b",2012-12-" in line]
+    (data / "new-hours.csv").write_bytes(b"".join(lines[:1] + december))
+    (data / "train.csv").write_bytes(b"".join(x for x in lines if b",2012-12-" not in x))
+    return data / "train.csv"
+
+
 def _fraud_detection(data: Path) -> Path:
     """As the page's ``head``/``tail`` commands on ``creditcard.csv``: the last 50,000 rows
     (transactions) go to ``new-transactions.csv`` (with the header), the others to ``train.csv``."""
@@ -186,6 +197,15 @@ CASES: dict[str, Case] = {
         task="classification",
         exclude=("Time",),
         minutes=30,  # Fione's own suggestion for this many rows
+    ),
+    "bike-demand": Case(
+        prepare=_bike_demand,
+        target="cnt",
+        task="regression",
+        exclude=("casual", "registered"),  # Fione unchecks instant itself
+        minutes=10,
+        row_order="dteday",
+        shots=("settings", "summary"),
     ),
 }
 
@@ -370,6 +390,7 @@ def run_case(slug: str, case: Case, data: Path, out: Path, base: str) -> None:
 
         pages = {
             "analyze": f"{dataset}/analyze?target={quote(case.target)}",
+            "settings": f"{dataset}/train?target={quote(case.target)}",
             "progress": job,
             "summary": summary,
         }
@@ -382,6 +403,11 @@ def run_case(slug: str, case: Case, data: Path, out: Path, base: str) -> None:
                 if shot == "analyze":  # show the choices the run was made with
                     set_inputs(page, case.exclude)
                     set_runtime(page, case.minutes)
+                if shot == "settings":  # Training settings, filled in as for the run
+                    set_target(page, case.target, case.task)
+                    set_inputs(page, case.exclude)
+                    page.fill("#f-max_runtime_minutes", str(case.minutes))
+                    page.select_option("#f-time_column", case.row_order or "")
                 if shot == "summary":  # the summary as a reader sees it, after the explanation
                     wait_explained(page, lang)
                 (out / f"{shot}-{lang}.txt").write_text(page.inner_text("main") + "\n")

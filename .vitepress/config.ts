@@ -150,6 +150,7 @@ function guideSidebar(lang: 'en' | 'ja'): DefaultTheme.SidebarItem[] {
         { text: t('Sales call list priority', '営業電話の優先順位'), link: `${p}/practical/bank-marketing` },
         { text: t('Equipment failure', '設備の故障予測'), link: `${p}/practical/predictive-maintenance` },
         { text: t('Card fraud', 'カード不正利用の検知'), link: `${p}/practical/fraud-detection` },
+        { text: t('Rental demand', 'レンタル需要の予測'), link: `${p}/practical/bike-demand` },
       ],
     },
     {
