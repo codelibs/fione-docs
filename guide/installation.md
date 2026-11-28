@@ -64,7 +64,7 @@ Any CSV with a header row works. To try with the classic iris flowers, export th
 docker compose -f docker/compose.yaml --env-file docker/.env exec -T fione python -c "from sklearn.datasets import load_iris; d = load_iris(as_frame=True); f = d.frame; f['species'] = d.target_names[f.pop('target')]; f.to_csv('/dev/stdout', index=False)" > iris.csv
 ```
 
-This writes `iris.csv`: 150 rows, four measurements and the `species` column. Fione accepts CSV files in UTF-8, Shift_JIS or EUC-JP, separated by commas, semicolons, tabs or `|`, with the column names in the first row. The default upload limit is 1 GiB.
+This writes `iris.csv`: 150 rows, four measurements and the `species` column. Fione accepts CSV files in UTF-8, Shift_JIS, EUC-JP or Windows-1252, separated by commas, semicolons, tabs or `|`, with the column names in the first row. It also accepts JSON in UTF-8: an array of objects, or JSON Lines (one object per line), with a column for each key. A JSON array is read whole, so it may be at most 200 MiB; save a larger file as JSON Lines or CSV. The default upload limit is 1 GiB.
 
 ## Use it from AI tools
 

@@ -85,6 +85,7 @@ predictions = fione.predict(project["id"], model_id, new_rows)  # a "predict" co
 | `cv_repeats` | by rows | How many times the folds are drawn again with other seeds (1 to 10); by default 3 up to 2,000 rows, 2 up to 5,000, else 1. |
 | `cv_group_column` | none | Rows that share a value of this column stay in one fold (for example several rows per customer). |
 | `time_column` | none | Validates forward in time: the rows ordered by this number or date column are cut into parts, and each fold learns from the parts before the one it predicts. |
+| `time_window` | none | With `time_column`: validates on the last `nfolds` windows of this length of the time column (days for dates), each fold learning from every row before its window. A number above 0. |
 | `seed` | `0` | The same seed gives the same splits and search. |
 | `balance_classes` | `False` | Gives rare classes more weight while learning. |
 | `decision` | `"argmax"` | `"argmax"`, `"balanced"` (adjusts for class sizes; not together with `balance_classes`), `"tuned"` (fits the decision threshold to `sort_metric`; two classes, or `qwk` with ordered classes) or `"cost"` (the threshold with the lowest cost; two classes). Ignored for regression. |

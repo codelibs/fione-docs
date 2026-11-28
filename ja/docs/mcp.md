@@ -69,8 +69,8 @@ codex mcp add fione --url http://127.0.0.1:8080/mcp --bearer-token-env-var FIONE
 | ツール | できること |
 |---|---|
 | `create_project` | ユーザーが所有するプロジェクトを作り、`project_id` を返します。 |
-| `upload_dataset` | インラインで送った CSV の文章 (UTF-8 で 512 KiB まで) から、データセット (タイプ `train`、`test`、`predict`) を追加します。 |
-| `create_upload_url` | `FIONE_MAX_UPLOAD_BYTES` までの大きさの CSV ファイルを送るための、一度だけ使える URL を返します。 |
+| `upload_dataset` | `csv_text` にインラインで送った CSV の文章、または JSON Lines (1 行にオブジェクト 1 つ) (UTF-8 で 512 KiB まで) から、データセット (タイプ `train`、`test`、`predict`) を追加します。 |
+| `create_upload_url` | `FIONE_MAX_UPLOAD_BYTES` までの大きさの CSV か JSON (オブジェクトの配列か JSON Lines) のファイル (JSON の配列は 200 MiB まで) を送るための、一度だけ使える URL を返します。 |
 | `start_training`、`start_batch_predict`、`run_module` | ジョブを積み、`job_id` を返します。`start_training` は `project_id`、`dataset_id`、`config` (`target` を含む学習設定)、任意の `name` と、任意の `extra_dataset_ids` (学習だけに使う、プロジェクトのほかの学習データ。[追加の学習データ](/ja/guide/automl#extra-training-data)を参照) を受け取ります。 |
 | `list_modules` | Python モジュールを、種類とパラメーターとともに一覧します。 |
 | `get_job`、`wait_for_job`、`list_jobs` | ジョブの状態と、終了後はその結果 (学習の `model_id`、バッチ予測の `dataset_id`) を返します。`list_jobs` は新しい順に 50 件で、`project_id` と `status` (`queued`、`running`、`done`、`failed`、`cancelled`) で絞り込めます。 |
@@ -82,7 +82,7 @@ codex mcp add fione --url http://127.0.0.1:8080/mcp --bearer-token-env-var FIONE
 
 **ジョブを待つ。** `wait_for_job` は最長 `timeout_secs` (既定 10、最大 15) 秒待ち、ジョブが終わったかどうかを `done` で返します。`done` が false の間は、もう一度呼びます。待っている呼び出しは MCP の 2 つの枠の 1 つを使うので、待ちは短くしてあります。ジョブの `message` は MCP では送られません。`null` になり、ジョブにメッセージがあるときは `message_hidden` が `true` になります。何が起きたかは、状態と `get_training_events` でわかります (MCP では、イベントの種類、モデルの種類、例外の型は残りますが、メッセージの文面は除かれます)。
 
-**データセットをアップロードする。** `upload_dataset` は小さなファイル向けです。大きなファイルでは、シェルのあるクライアントが `create_upload_url` を呼び、返された `example` のコマンド `curl -T file.csv '<url>'` (生の CSV を HTTP の PUT で送ります。認証は不要なので URL は秘密にします) でファイルを送ります。URL は 15 分間、アップロードが 1 回成功するまで有効です。失敗したアップロード (CSV として読めない、上限を超えた) では使い切られません。URL は、`FIONE_PUBLIC_URL` を設定していればその値で、なければリクエストのアドレスで始まります。リバースプロキシの背後では、公開用の URL になるように `FIONE_PUBLIC_URL` を設定してください。URL にはトークンが含まれます。Fione 自身のログとアクセスログでは伏せられますが、プロキシのアクセスログには記録されるので、`/api/v1/uploads/` で始まるパスはそこで伏せてください。
+**データセットをアップロードする。** `upload_dataset` は小さなファイル向けです。大きなファイルでは、シェルのあるクライアントが `create_upload_url` を呼び、返された `example` のコマンド `curl -T file.csv '<url>'` (生のファイルを HTTP の PUT で送ります。認証は不要なので URL は秘密にします) でファイルを送ります。URL は 15 分間、アップロードが 1 回成功するまで有効です。失敗したアップロード (読み込めないファイル、上限を超えたファイル) では使い切られません。URL は、`FIONE_PUBLIC_URL` を設定していればその値で、なければリクエストのアドレスで始まります。リバースプロキシの背後では、公開用の URL になるように `FIONE_PUBLIC_URL` を設定してください。URL にはトークンが含まれます。Fione 自身のログとアクセスログでは伏せられますが、プロキシのアクセスログには記録されるので、`/api/v1/uploads/` で始まるパスはそこで伏せてください。
 
 **予測する。** `predict` は `rows` を受け取ります。各行は、モデルが読むすべての列の値を持つオブジェクトです (ほかのキーは無視されます)。行の順に予測を 1 つずつ返します。`predict`、分類ではさらにクラスごとの `p_<class>` です。行は保存されません。結果は 32 KiB に収まる必要があり、超える要求は収まる行数の目安とともに断られます。もっと多くの行は、`predict` データセットをアップロードし、`start_batch_predict` を実行して、結果を `get_predictions` で読みます。このインストールが署名していないインポートしたモデルや、Web プロセスで読み込むには大きすぎるモデルは `predict` では断られるので、これも `start_batch_predict` を使います。`get_predictions` は予測の列だけを返し、入力の値は返しません。`offset` から `limit` 行ずつです。ページが 32 KiB に収まるように切られたときは `truncated` が true になり、次のページは `offset` に返された行数を足した位置から始まります。
 

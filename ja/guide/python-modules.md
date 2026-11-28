@@ -5,7 +5,7 @@ description: Fione 組み込みの Python モジュール（結合、計算列�
 
 # データ操作のための Python モジュール
 
-**Python モジュール**は、サーバー上のジョブとして実行されるデータ操作です。データセットといくつかのパラメーターを受け取り、新しいデータセットを作ります。Fione には、表の基本的な操作（結合、形の変換、計算列、前の時点の値、移動統計量、順位）、k-means クラスタリング、低ランク分解の組み込みモジュールがあり、管理者は独自のモジュールをアップロードできます。
+**Python モジュール**は、サーバー上のジョブとして実行されるデータ操作です。データセットといくつかのパラメーターを受け取り、新しいデータセットを作ります。Fione には、表の基本的な操作（結合、形の変換、計算列、前の時点の値、移動統計量、順位）、k-means と混合ガウス分布のクラスタリング、低ランク分解の組み込みモジュールがあり、管理者は独自のモジュールをアップロードできます。
 
 モジュールは入力を変更しません。結果は同じプロジェクトの新しいデータセットとして保存されるので、中身を確認したり、学習に使ったり、別のモジュールに渡したりできます。
 
@@ -101,12 +101,14 @@ description: Fione 組み込みの Python モジュール（結合、計算列�
 
 | ID | 名前 | 主なパラメーター |
 |---|---|---|
-| `kmeans_train` | K-means (train) | `columns`（空ならすべての列。どれも数値列であること）、`k`（初期値 3）、`init`、`max_iterations`、`standardize`（初期値 `true`）、`seed`、`output_columns` |
+| `kmeans_train` | K-means (train) | `columns`（空なら、後述の除外する列以外のすべての列。どれも数値列であること）、`k`（初期値 3）、`init`、`max_iterations`、`standardize`（初期値 `true`）、`seed`、`output_columns` |
 | `kmeans_predict` | K-means (assign clusters) | `module_model_id`（`kmeans_train` の状態）、`output_columns` |
+| `gmm_train` | Gaussian mixture (train) | `columns`、`n_components`（初期値 3）、`covariance`（`full`（初期値）か `diag`）、`bayesian`（初期値 `false`）、`n_init`（初期値 1）、`max_iterations`、`power_transform`（初期値 `false`）、`standardize`（初期値 `true`）、`probability`（初期値 `false`）、`seed`、`output_columns` |
+| `gmm_predict` | Gaussian mixture (assign clusters) | `module_model_id`（`gmm_train` の状態）、`probability`、`output_columns` |
 | `lowrank_train` | Low-rank projection (train) | `columns`、`method`（`svd` か `nmf`）、`n_components`（初期値 2）、`seed`、`output_columns` |
 | `lowrank_predict` | Low-rank projection (project) | `module_model_id`（`lowrank_train` の状態）、`output_columns` |
 
-k-means は `cluster` 列（0 からの番号）を、低ランク分解は `component_1`、`component_2` などの列を追加します。結果にはこれらの列と、`output_columns` で指定した入力列だけが含まれます。欠損値は学習時の列の平均値で置き換えられます。選んだ列はすべて整数または浮動小数点の列（テキスト、日付、真偽値は不可）である必要があり、そうでないとジョブは失敗し、該当する列の名前が示されるので、数値列を `columns` に列挙してください。`nmf` には 0 以上の値が必要です。`predict` モジュールは、同じプロジェクトにある、対応する `train` モジュールの状態だけを受け付けます。
+k-means と混合ガウス分布は `cluster` 列（0 からの番号）を追加します。`probability` を指定すると、混合ガウス分布はそのクラスターの確率の `cluster_probability` 列も追加します。低ランク分解は `component_1`、`component_2` などの列を追加します。結果にはこれらの列と、`output_columns` で指定した入力列だけが含まれます。`columns` が空のとき、`train` モジュールは ID のように見える数値列と値が 1 つしかない数値列を除外し、通知でその列名を示します。それらを使うときは `columns` に列挙してください。欠損値は学習時の列の平均値で置き換えられます。選んだ列はすべて整数または浮動小数点の列（テキスト、日付、真偽値は不可）である必要があり、そうでないとジョブは失敗し、該当する列の名前が示されるので、数値列を `columns` に列挙してください。`nmf` には 0 以上の値が必要です。`gmm_train` は最大 200,000 行（サンプル。そのあとすべての行を割り当てます）で学習し、`power_transform`（Yeo-Johnson）で各列を正規分布に近づけてから学習することもできます。各クラスターの行数と当てはまりの BIC（同じ列で `n_components` を変えた実行どうしを比べるとき、小さいほど良い値）を通知に残します。`full` の混合は、`n_components` と列数の 2 乗の積が 250,000 を超えると受け付けません。`diag` にするか列を減らしてください。`predict` モジュールは、同じプロジェクトにある、対応する `train` モジュールの状態だけを受け付けます。
 
 各モジュールのパラメーターの全一覧（型、初期値、上限・下限）は、`GET /api/v1/modules` で取得できます。
 
