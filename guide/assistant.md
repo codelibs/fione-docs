@@ -58,7 +58,7 @@ You can ask for these in your own words, such as "a missed fraud costs 100 and a
 - columns named like the column to predict with another number, and holding values like its own, look like other answers to the same question, which the rows you will predict won't have (said while the project has no test or prediction data);
 - the test or prediction data lacks columns that a join added to the training data, so join it with the same dataset and key before predicting.
 
-A column that the test data lacks is listed under **Columns left out**, because a model that learned from it could not predict there. A column the proposal leaves out is not warned of as one that may give the answer away.
+A column that the test data lacks is listed under **Columns left out**, because a model that learned from it could not predict there. A column the proposal leaves out for another reason (an ID, or one the test data lacks) is not also warned of as one that may give the answer away.
 
 People who can edit the project press **Start training** (the job starts exactly as shown, once) or **Dismiss**. Viewers see the card without buttons. A decided proposal is final; open the job from its card.
 
