@@ -69,7 +69,7 @@ First, `rv1` and `rv2`. The UCI page says: "Two random variables have been inclu
 
 Second, when each value is known. Whether to keep a column depends on two things: is the value known at the moment you predict, and is it computed from the outcome? The sources describe the other columns as separate measurements (a meter, the room sensors, the weather station), not as values computed from `Appliances`, and Fione flags none of them. But `lights` and the room readings are measured over the same 10 minutes as the answer, so a model that uses them estimates the use of a period from the conditions of that same period: it does not forecast. The weather columns also describe the period itself; for a forecast you would only have a weather forecast. Some room readings may also move because of the appliances themselves (cooking may raise the kitchen's humidity, `RH_1`); that is our reading, not something the sources say. This guide keeps every column, and then compares it with a model that only uses what can be known ahead: the time and the weather.
 
-Third, the order in time. As in the [bike rental guide](/guide/practical/bike-demand#the-data), the model will predict readings later than the ones it learns from, and this guide tells Fione to check each model on later readings. With readings every 10 minutes it matters even more: a reading checked at random sits between the readings 10 minutes before and after it, which it learned from and which are nearly the same.
+Third, the order in time. As in the [bike rental guide](/guide/practical/bike-demand#the-data), the model will predict readings later than the ones it learns from, and this guide tells Fione to check each model on later readings. With readings every 10 minutes it matters even more: a reading checked at random sits between the readings 10 minutes before and after it, which the model has usually learned from and which are nearly the same.
 
 ## Prepare the CSV
 
@@ -144,7 +144,7 @@ What this tells you:
 - A column of pure noise still gets a share above 0: on the rows it learns from, a model can find some pattern even in random numbers. Here it was under half a percent.
 - The inputs just above the random columns are not shown to be better than noise. Here `Visibility` came 26th, with 0.59% (0.25% in the training's measure), close to the random columns. That does not prove visibility is useless, but this run does not show that it helps.
 - The two random columns are identical, yet they got different shares. A share is not a precise measurement; we read the difference as two copies of one column splitting its effect between them in no fixed way.
-- The order can change with how the model is checked. In the comparison run below, whose check shuffles the readings, `rv1` came 26th of 28 in the share of the effect (1.3%), above `Visibility` (1.1%), and 25th in the training's measure (1.8%), above `T9` and `Visibility`; `rv2` stayed last.
+- The order can change from one run to another. In the comparison run below (the one whose check shuffles the readings), `rv1` came 26th of 28 in the share of the effect (1.3%), above `Visibility` (1.1%), and 25th in the training's measure (1.8%), above `T9` and `Visibility`; `rv2` stayed last.
 
 So before acting on an input's place in the list, for example to add or remove a sensor, compare it with a column you know is noise. If your data has none, you can add one yourself, as the authors did.
 
@@ -156,7 +156,7 @@ On the readings of 20 to 27 May, which neither model learned from, the shuffled 
 
 ### A model on what is known ahead
 
-To see what the readings of the house add, we trained a third model like the first (order in time, 10 minutes), but with only `date`, the six weather-station columns, `rv1` and `rv2` checked: what a forecast could know in advance, if the weather were forecast. It got 1 out of 5: "typically off by about 89.5" (**MAE** 51.4), against 88.4 with every column. Its most useful inputs were `date` 66%, `Press_mm_hg` 7%, `Windspeed` 6%, `T_out` 5% and `Tdewpoint` 4%; `rv1` and `rv2` came 8th and 9th of 9. Without the room columns that had moved with the date, its job gave no notice about `date` this time; in Fione's code, `date` is then also read as its year and its seconds, which are part of that 66%. On 20 to 27 May it was off by 100 Wh typically and 51 on average, about the same as the model with every column (104 and 55). In our run, then, the 19 columns measured in the house (`lights` and the rooms) hardly helped: the time and the weather gave about as good a prediction. This model used the recorded weather, not a forecast; with a forecast it is likely to do less well, by as much as the forecast is off.
+To see what the readings of the house add, we trained a third model like the first (order in time, 10 minutes), but with only `date`, the six weather-station columns, `rv1` and `rv2` checked: what a forecast could know in advance, if the weather were forecast. It got 1 out of 5: "typically off by about 89.5" (**MAE** 51.4), against 88.4 with every column. Its most useful inputs were `date` 66%, `Press_mm_hg` 7%, `Windspeed` 6%, `T_out` 5% and `Tdewpoint` 4%; `rv1` and `rv2` came 8th and 9th of 9. Without the house's columns that had moved with the date, its job gave no notice about `date` this time; in Fione's code, `date` is then also read as its seconds (and its year, which is 2016 throughout). On 20 to 27 May it was off by 100 Wh typically and 51 on average, about the same as the model with every column (104 and 55). In our run, then, the 19 columns measured at the house (`lights`, the rooms and the north side outside) hardly helped: the time and the weather gave about as good a prediction. This model used the recorded weather, not a forecast; with a forecast it is likely to do less well; how much depends on how good the forecast is.
 
 ## Make predictions
 
@@ -218,7 +218,7 @@ In our run, sending the values as the file writes them (strings such as `" 0"` o
 
 The served model gives no warning for a value outside what it learned from, and the prediction still changes. In the training rows, `rv1` and `rv2` lie between 0 and 50, `T_out` between −5 and 26.1 °C, and `lights` only holds `0` to `70` in steps of 10. For row 1:
 
-- `rv1` and `rv2` at 100 gave 72.7 instead of 76.5: a random column moved the prediction by about 4 Wh. Send numbers between 0 and 50, as in the training data.
+- `rv1` and `rv2` at 0, 13, 49 and 100 gave 76.6, 76.5, 74.6 and 72.7 (and 1,000 gave 72.7 again): any value of the random columns moves the prediction a little, by up to about 4 Wh here, inside the training range or not. A model meant for use is better trained without them, as the authors did in their R script: "Since rv1 and rv2 are not relevant, then removing them from the data sets".
 - `T_out` at 40 °C gave 59.8, and at −30 °C 91.2.
 - `lights` at 80 or at 5, values it never saw, gave 101.5 and 86.5.
 - The same reading dated in December 2016, a month it never saw, gave 59.6.
