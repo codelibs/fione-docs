@@ -27,7 +27,7 @@ The data is the transaction price information (不動産取引価格情報) that
 - Publisher: Ministry of Land, Infrastructure, Transport and Tourism (国土交通省)
 - Terms: the site's terms of use (利用約款, in the site's menu) apply the [Public Data License 1.0 (公共データ利用規約（第1.0版）, PDL1.0)](https://www.digital.go.jp/resources/open_data/public_data_license_v1.0) to its content, which allows commercial use. The site's list of content sources (コンテンツの出典, in the menu) marks 不動産取引価格情報 as available for commercial use. The terms state that the Japanese text is authoritative.
 
-The terms ask for this credit when you use the content, and, when you edit or process it, a separate note of the content's name and of who processed it:
+The terms ask for this credit when you use the content, and, when you edit or process it, a separate note of the name of the content used and of the fact that it was edited or processed. We wrote that note in the form of the terms' example:
 
 > 出典：国土交通省　不動産情報ライブラリ（<https://www.reinfolib.mlit.go.jp/>）
 >
@@ -164,7 +164,7 @@ In our run:
 - **About this model**: a blend of 7 models, 187 models tried, training time 7:52.
 - **Most useful inputs**: `面積（㎡）` (floor area) 35%, `建築年` (year built) 17%, `市区町村名` (municipality) 13%, `市区町村コード` (municipality code) 10%, `地区名` (district) 6%.
 
-The figures are in yen. The simple guess is the average price, about 55,000,000 yen for every unit; its typical error is 72,011,334 yen, the spread of the prices in `train.csv`. The model's typical error on the sales it did not learn from is 33,313,382 yen. The rating is 1 − 33.3 / 72.0 ≈ 0.54, in the band of 3 stars (0.4 to 0.6; **How is the rating calculated?** on the summary gives the formula and the bands). The RMSE squares each error before averaging, so it is much larger than the average error below: a few large misses on very expensive units weigh heavily in it.
+The figures are in yen. The simple guess is the average price, about 55,000,000 yen for every unit; its typical error is 72,011,334 yen, the spread of the prices in `train.csv`. The model's typical error on the sales it did not learn from is 33,313,382 yen. The rating is 1 − 33.3 / 72.0 ≈ 0.54, in the band of 3 stars (0.4 to 0.6; **How is the rating calculated?** on the summary gives the formula and the bands). The RMSE squares each error before averaging, so it is much larger than the average error below; we take this to mean that a few large misses, likely on very expensive units, weigh heavily in it.
 
 Press **Open advanced details** and open the **Metrics** tab. Its figures are "Measured on rows the models did not learn from (cross-validation), for the final blend.", here "From the cross-validation predictions of 12,776 training rows." In our run:
 
@@ -174,7 +174,7 @@ Press **Open advanced details** and open the **Metrics** tab. Its figures are "M
 - **MAPE** 0.173: "Average error as a share of the true value (0.1 is 10%)." On average the estimate was 17% off the price.
 - **R²** 0.79: "Share of the variation explained: 1 is perfect, 0 is no better than the average."
 
-For pricing, the median error and MAPE are the figures to use: they say how far off the estimate for one unit typically is, in yen and as a share of its price. The **Residuals** part of the tab shows that the errors are largest at the top: for the tenth of the units with the highest estimates (171,111,000 yen on average), the actual prices were on average 16,742,500 yen higher.
+For pricing, the median error and MAPE are the figures to use: they say how far off the estimate for one unit typically is, in yen and as a share of its price. The **Residuals** part of the tab shows that the estimates were furthest below the price at the top: for the tenth of the units with the highest estimates (171,111,000 yen on average), the actual prices were on average 16,742,500 yen higher.
 
 **Most useful inputs** is captioned "The columns that moved the predictions most, as a share of all the columns' effect." Fione works this out on its own shortly after training (about 33 seconds after it in our run), by explaining the model's predictions on rows of the training data. The floor area comes first: a larger unit costs more. The year built, the municipality and its code, and the district follow: where the unit is and how old it is. Until that explanation is done, the summary shows a different list instead, captioned "The columns the model relied on most, as a share of all it used." and based on the training's own measure; that list stays on the **Importance** tab (in our run `面積（㎡）` 23%, `地区名` 21%, `建築年` 15%, `市区町村名` 11%, `最寄駅：名称` 9%, `市区町村コード` 8%, and smaller shares for the rest).
 
@@ -213,7 +213,7 @@ The model trained with the extreme sale gave almost the same results on these sa
 
 The model works from the description in the file only. It does not know the floor, the view or the direction the unit faces, or what a renovation covered, and the file does not give them: row 4 above, a 30 ㎡ unit of 1977 in Ichibancho, sold for about 65% more than the estimate. Use the estimate as a starting point for a price, not as a valuation.
 
-Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each estimate most, in yen. For row 1 (a 20 ㎡ unit in Iidabashi) it starts from an average prediction of 39,464,394 yen; the floor area (`面積（㎡）`, value 20) lowers it by 23,694,133, the municipality (`市区町村名`, value `千代田区`) raises it by 6,331,285, its code (`市区町村コード`, value 13101) by 5,389,505, the floor plan (`間取り`, value `１Ｋ`) lowers it by 3,315,492 and the renovation (`改装`, value `改装済み`) raises it by 2,976,178; the other 11 columns together raise it by 3,686,681, ending at 30,838,418 (the downloaded file gives 30,838,422; the explanation is rounded). The sale price was 24,000,000 yen.
+Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each estimate most, in yen. For row 1 (a 20 ㎡ unit in Iidabashi) it starts from an average prediction of 39,464,394 yen; the floor area (`面積（㎡）`, value 20) lowers it by 23,694,133, the municipality (`市区町村名`, value `千代田区`) raises it by 6,331,285, its code (`市区町村コード`, value 13101) by 5,389,505, the floor plan (`間取り`, value `１Ｋ`) lowers it by 3,315,492 and the renovation (`改装`, value `改装済み`) raises it by 2,976,178; the other 11 columns together raise it by 3,686,681, ending at 30,838,418 (the downloaded file gives 30,838,422, a slightly different value). The sale price was 24,000,000 yen.
 
 ## Serve it as an API
 
