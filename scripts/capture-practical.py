@@ -142,6 +142,15 @@ def _predictive_maintenance(data: Path) -> Path:
     return data / "train.csv"
 
 
+def _fraud_detection(data: Path) -> Path:
+    """As the page's ``head``/``tail`` commands on ``creditcard.csv``: the last 50,000 rows
+    (transactions) go to ``new-transactions.csv`` (with the header), the others to ``train.csv``."""
+    lines = (data / "creditcard.csv").read_bytes().splitlines(keepends=True)
+    (data / "new-transactions.csv").write_bytes(b"".join(lines[:1] + lines[-50000:]))
+    (data / "train.csv").write_bytes(b"".join(lines[:-50000]))
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
 CASES: dict[str, Case] = {
     "ecommerce-purchase": Case(
@@ -170,6 +179,13 @@ CASES: dict[str, Case] = {
         task="classification",
         exclude=("TWF", "HDF", "PWF", "OSF", "RNF"),  # Fione unchecks UDI and Product ID itself
         minutes=10,
+    ),
+    "fraud-detection": Case(
+        prepare=_fraud_detection,
+        target="Class",
+        task="classification",
+        exclude=("Time",),
+        minutes=30,  # Fione's own suggestion for this many rows
     ),
 }
 

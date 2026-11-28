@@ -123,7 +123,7 @@ From simple to advanced:
 | [Late payment risk](/guide/practical/credit-default) | UCI Default of Credit Card Clients | Classification | Turning an Excel file into a CSV; an ID column |
 | [Sales call list priority](/guide/practical/bank-marketing) | UCI Bank Marketing | Classification | Leaving out a column known only after the call (`duration`) |
 | [Equipment failure](/guide/practical/predictive-maintenance) | UCI AI4I 2020 Predictive Maintenance | Classification | Columns that give the answer away; rare failures |
-| Card fraud | ULB Credit Card Fraud | Classification | Very rare positives; choosing the threshold by cost |
+| [Card fraud](/guide/practical/fraud-detection) | ULB Credit Card Fraud | Classification | Very rare positives; choosing the threshold by cost |
 | Rental demand | UCI Bike Sharing | Regression | Rows in time order; columns that add up to the answer |
 | Appliance energy (advanced) | UCI Appliances Energy Prediction | Regression | Validation in time order; random columns |
 | Property price | MLIT 不動産情報ライブラリ, transaction prices | Regression | A Japanese CSV; columns derived from the price |
