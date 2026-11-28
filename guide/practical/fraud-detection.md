@@ -34,16 +34,16 @@ The creators ask that you cite their works; the dataset page lists ten, starting
 
 What we changed: we set the last 50,000 rows aside to try predictions on (see [Prepare the CSV](#prepare-the-csv)); no value was changed.
 
-Kaggle gives the file only to signed-in users, so you need a Kaggle account of your own, and you accept Kaggle's [terms of use](https://www.kaggle.com/terms) to download it. Either download it from the page while signed in and put the zip in an empty directory, or use the [Kaggle command-line tool](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication), installed and signed in as its documentation shows. In an empty directory:
+Kaggle gives the file only to signed-in users, so you need a Kaggle account of your own, and you accept Kaggle's [terms of use](https://www.kaggle.com/terms) to download it. We used the [Kaggle command-line tool](https://github.com/Kaggle/kaggle-cli/blob/main/docs/README.md#authentication), installed and signed in as its documentation shows; you can also download the data from the dataset page while signed in to Kaggle. With the command-line tool, in an empty directory:
 
 ```sh
 kaggle datasets download mlg-ulb/creditcardfraud
 unzip creditcardfraud.zip
 ```
 
-The command saves `creditcardfraud.zip` (69,155,672 bytes); a download from the page may be named differently, so unpack the zip you got. It holds one file, `creditcard.csv` (150,828,752 bytes, about 150 MB).
+The command saves `creditcardfraud.zip` (69,155,672 bytes). It holds one file, `creditcard.csv` (150,828,752 bytes, about 150 MB).
 
-`creditcard.csv` is a comma-separated text file of 284,808 lines (a header and 284,807 rows) with 31 columns and no empty cells. The column names and the values of `Class` are in double quotes (`"0"`, `"1"`); Fione reads them without them.
+`creditcard.csv` is a comma-separated text file of 284,808 lines (a header and 284,807 rows) with 31 columns and no empty cells. The column names and the values of `Class` are in double quotes (`"0"`, `"1"`); Fione reads them without the quotes.
 
 ## The data
 
@@ -108,7 +108,7 @@ Keep `Time` and `Class` in both files: you will uncheck `Time` in Fione, and the
 
 ![Data analysis for train.csv, with Class to predict, Time unchecked, Classification and 30 min](./img/fraud-detection-analyze.png)
 
-When training ends, the page moves on to the **Prediction summary**. Fione loads the whole file into memory (see [Known limitations](/docs/known-limitations)). In our run, on a 16-core Mac, the Fione container used about 1.2 GiB before the run and at most about 4.1 GiB while training, by `docker stats`; the upload and analysis took a few seconds.
+When training ends, the page moves on to the **Prediction summary**. Fione loads the whole file into memory (see [Known limitations](/docs/known-limitations)). In our run, on a 16-core Mac, the Fione container used about 1.2 GiB before the run and at most about 4.1 GiB while training, by `docker stats`; the upload and analysis took a few seconds. That peak is above the "at least 4 GB of RAM" that Known limitations gives as a starting point, so allow more memory for a file of this size.
 
 ## Read the results
 
@@ -136,7 +136,7 @@ These figures come from rows of the same data, set aside in turn while the model
 
 The `1`/`0` answer is the more likely of the two (the model's **Choosing the predicted class** setting is **Most likely class**), so the model says `1` only when it rates fraud more likely than not. That cut-off ignores what the two kinds of error cost. For an issuer, a missed fraud is usually far more expensive than a false alarm, which costs a review or a call to the cardholder. Fione can choose the cut-off from these costs, with **Lowest cost (two classes, with the cost of a miss and of a false alarm)**. It is not on the training form: **Choosing the predicted class** on **Training settings** (**Advanced settings: every training parameter** on **Data analysis**) offers **Most likely class**, **Adjust for class sizes** and **Fit to the ranking metric (two classes, or up to 50 with QWK)**. Set it from an AI tool through MCP, the Python client or the REST API, as [Choosing the predicted class](/guide/automl#choosing-the-predicted-class) describes. **Training settings** also shows a tip for this data, "The rarest class is only 0.2% of the rows. If your score treats every class alike (such as balanced accuracy or macro F1), set "Choosing the predicted class" to Adjust for class sizes."; that is for a score that treats both classes alike, not for costs, so we did not follow it.
 
-As an example, we said that a missed fraud costs 100 and a false alarm 5 (in one unit of your choice; only their ratio matters), and trained a third model on the same `train.csv`, with the same inputs and run time, over MCP (see [From an AI tool](#from-an-ai-tool)). Fione chose the cut-off on the rows set aside in turn, and its training job's page (**Training job** on the **Overview** tab) says so in a notice:
+As an example, we said that a missed fraud costs 100 and a false alarm 5 (in one unit of your choice; only their ratio matters), and trained another model on the same `train.csv`, with the same inputs and run time, over MCP (see [From an AI tool](#from-an-ai-tool)). Fione chose the cut-off on the rows set aside in turn, and its training job's page (**Training job** on the **Overview** tab) says so in a notice:
 
 > decision 'cost': the class '1' is predicted above a probability of 0.0328; on the validation rows a miss (a row of '1' given the other class) costs 100 and a false alarm 5, which comes to 0.02589 per row (the most probable class: 0.03482); the threshold is chosen on the same rows, so it is somewhat optimistic
 
