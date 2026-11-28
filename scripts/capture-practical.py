@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Run a practical-guide use case through the Fione UI and keep what its page is written from.
+
+The stack is Fione started from the published images, as the practical guides overview
+(guide/practical/index.md) shows, on a local address. For the use case ``<slug>`` in
+``CASES`` the script prepares the training CSV from the files the reader downloads, creates a
+project, uploads the CSV, chooses the column to predict, the prediction type, the input
+columns and the run time, trains, then:
+
+- takes the screenshots in English and Japanese, ``<slug>-<shot>.png`` in
+  ``guide/practical/img/`` and ``ja/guide/practical/img/``;
+- writes the text of the same pages (``<shot>-en.txt``, ``<shot>-ja.txt``), the serving
+  bundle, its run command and ``serving-info.json`` to the evidence directory.
+
+With Playwright's Chromium installed:
+
+    FIONE_ADMIN_PASSWORD=<password> uv run --no-project --with playwright \
+        python scripts/capture-practical.py <slug> --data <directory of the downloaded files> \
+        --out <evidence directory> [--base http://127.0.0.1:8080]
+
+The administrator is ``docs-admin``. On a stack that has no administrator yet, also set
+``FIONE_SETUP_TOKEN`` (the stack's setup token): the script creates it with that password.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import tempfile
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import quote
+
+from playwright.sync_api import Browser, Page, expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+ADMIN = "docs-admin"
+VIEWPORT = {"width": 1280, "height": 800}
+LOCALES = {"en": "en-US", "ja": "ja-JP"}
+IMG = {
+    "en": ROOT / "guide" / "practical" / "img",
+    "ja": ROOT / "ja" / "guide" / "practical" / "img",
+}
+
+
+@dataclass(frozen=True)
+class Case:
+    """One use case: how to get its training CSV and how to train on it."""
+
+    prepare: Callable[[Path], Path]  # the directory of downloaded files -> the training CSV
+    target: str  # the column to predict
+    task: str | None = None  # "classification" or "regression"; None keeps Fione's suggestion
+    exclude: tuple[str, ...] = ()  # input columns to uncheck
+    minutes: int = 3  # Maximum run time
+    row_order: str | None = None  # the column for "Order of the rows in time" (Training settings)
+    shots: tuple[str, ...] = ("analyze", "summary")  # pages to capture: analyze, progress, summary
+
+
+# One entry per use-case page, added by the task that writes the page.
+CASES: dict[str, Case] = {}
+
+
+def login(page: Page) -> None:
+    """Sign in as the administrator, creating it first on a stack that has none."""
+    password = os.environ.get("FIONE_ADMIN_PASSWORD")
+    if not password:
+        raise SystemExit("set FIONE_ADMIN_PASSWORD")
+    page.goto("/")
+    if page.url.endswith("/first-admin"):
+        token = os.environ.get("FIONE_SETUP_TOKEN")
+        if not token:
+            raise SystemExit("the stack has no administrator yet: set FIONE_SETUP_TOKEN")
+        page.fill("#setup-token", token)
+        page.fill("#setup-username", ADMIN)
+        page.fill("#setup-password", password)
+        page.fill("#setup-password2", password)
+        page.click("form[data-json-form] button[type=submit]")
+    elif "/login" in page.url:
+        page.fill("#login-username", ADMIN)
+        page.fill("#login-password", password)
+        page.click("form[data-json-form] button[type=submit]")
+    page.wait_for_url(re.compile(r"^https?://[^/]+/$"))
+
+
+def new_project(page: Page, name: str) -> str:
+    """Create a project under **New project**; return its path (``/projects/<id>``)."""
+    page.goto("/")
+    links = page.locator(".project-card__link", has_text=re.compile(f"^{re.escape(name)}$"))
+    before = set(links.evaluate_all("els => els.map(e => e.getAttribute('href'))"))
+    page.fill("#project-name", name)
+    page.click("#new-project button[type=submit]")
+    expect(links).to_have_count(len(before) + 1)
+    (path,) = set(links.evaluate_all("els => els.map(e => e.getAttribute('href'))")) - before
+    return path
+
+
+def upload(page: Page, project: str, csv: Path) -> str:
+    """Upload the training CSV (**Upload and analyze**); return the dataset's path."""
+    page.goto(project + "/upload")
+    page.set_input_files("#upload-file", str(csv))
+    page.click("form[data-upload-form] button[type=submit]")
+    page.wait_for_url("**/analyze", timeout=600_000)
+    return _path(page).removesuffix("/analyze")
+
+
+def set_target(page: Page, column: str, task: str | None) -> None:
+    """Choose the column to predict and, if given, the prediction type, on **Data analysis**
+    or on **Training settings**."""
+    if page.input_value("#target-select") != column:
+        page.select_option("#target-select", column)  # the form below is reloaded for it
+        expect(page.locator("form[data-run-form] input[name=target]")).to_have_value(column)
+    if task is None:
+        return
+    if page.locator("#f-task").count():  # Training settings
+        page.select_option("#f-task", task)
+    else:
+        page.check(f"#task-{task}")
+
+
+def set_inputs(page: Page, exclude: list[str] | tuple[str, ...]) -> list[str]:
+    """Uncheck ``exclude`` among the input columns; return the checked ones."""
+    boxes = page.locator("form[data-run-form] input[name=inputs]")
+    names = boxes.evaluate_all("els => els.map(e => e.value)")
+    missing = set(exclude) - set(names)
+    if missing:
+        raise SystemExit(f"not input columns: {sorted(missing)}")
+    for i, name in enumerate(names):
+        if name in exclude:
+            boxes.nth(i).uncheck()
+    return boxes.evaluate_all("els => els.filter(e => e.checked).map(e => e.value)")
+
+
+def train(page: Page, minutes: int, row_order: str | None) -> tuple[str, str]:
+    """Set the run time (and on **Training settings** the row order), start training and wait
+    for the **Prediction summary**; return the paths of the job and of the summary."""
+    if page.locator("#f-max_runtime_minutes").count():  # Training settings
+        page.fill("#f-max_runtime_minutes", str(minutes))
+        page.select_option("#f-time_column", row_order or "")
+    else:
+        if row_order:
+            raise SystemExit("the row order is set on Training settings (open <dataset>/train)")
+        if page.locator(f"#runtime-{minutes}").count():
+            page.check(f"#runtime-{minutes}")
+        else:
+            page.check("#runtime-custom")
+            page.fill("#runtime-custom-minutes", str(minutes))
+    page.click("#run-button")
+    page.wait_for_url("**/jobs/*")
+    job = _path(page)
+    job_id = job.rsplit("/", 1)[1]
+    # The job page moves on to the summary by itself. Poll more often than the server's
+    # keep-alive timeout (5 s), or a reused connection may be reset.
+    for _ in range(minutes * 60 // 2 * 4 + 300):  # four times the run time, plus 10 minutes
+        if page.url.endswith("/summary"):
+            return job, _path(page)
+        status = page.request.get(f"/api/v1/jobs/{job_id}").json()["status"]
+        if status in ("failed", "cancelled"):
+            raise SystemExit(f"training {status}: see {job}")
+        page.wait_for_timeout(2000)
+    raise SystemExit(f"training did not end in time: see {job}")
+
+
+def shoot(page: Page, name: str, lang: str) -> Path:
+    """Save the whole page as ``<name>.png`` next to the page of ``lang``."""
+    page.wait_for_timeout(400)
+    IMG[lang].mkdir(parents=True, exist_ok=True)
+    path = IMG[lang] / f"{name}.png"
+    page.screenshot(path=str(path), full_page=True)
+    return path
+
+
+def download_bundle(page: Page, out: Path) -> Path:
+    """On the **Prediction summary**, press **Download the serving bundle**; save the zip and
+    the run command shown under it into ``out``."""
+    out.mkdir(parents=True, exist_ok=True)
+    with page.expect_download() as info:
+        page.click("a[href$='/serving']")
+    zip_path = out / info.value.suggested_filename
+    info.value.save_as(zip_path)
+    (out / "run-command.txt").write_text(page.inner_text("#run-command") + "\n")
+    return zip_path
+
+
+def _path(page: Page) -> str:
+    return "/" + page.url.split("://", 1)[1].split("/", 1)[1]
+
+
+def _context(browser: Browser, base: str, lang: str, state: str | None = None):
+    return browser.new_context(
+        base_url=base,
+        viewport=VIEWPORT,
+        locale=LOCALES[lang],
+        color_scheme="light",
+        accept_downloads=True,
+        storage_state=state,
+    )
+
+
+def run_case(slug: str, case: Case, data: Path, out: Path, base: str) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    csv = case.prepare(data)
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+        browser = p.chromium.launch()
+        ctx = _context(browser, base, "en")
+        page = ctx.new_page()
+        login(page)
+        project = new_project(page, slug)
+        dataset = upload(page, project, csv)
+        if case.row_order:
+            page.goto(f"{dataset}/train?target={quote(case.target)}")
+        set_target(page, case.target, case.task)
+        inputs = set_inputs(page, case.exclude)
+        (out / "inputs.txt").write_text("\n".join(inputs) + "\n")
+        job, summary = train(page, case.minutes, case.row_order)
+        model_id = summary.removesuffix("/summary").rsplit("/", 1)[1]
+        download_bundle(page, out)
+        info = page.request.get(f"/api/v1/models/{model_id}/serving/info")
+        (out / "serving-info.json").write_text(info.text() + "\n")
+        state = str(Path(tmp) / "state.json")
+        ctx.storage_state(path=state)
+        ctx.close()
+
+        pages = {
+            "analyze": f"{dataset}/analyze?target={quote(case.target)}",
+            "progress": job,
+            "summary": summary,
+        }
+        for lang in LOCALES:
+            ctx = _context(browser, base, lang, state)
+            page = ctx.new_page()
+            for shot in case.shots:
+                page.goto(pages[shot])
+                page.wait_for_load_state("networkidle")
+                (out / f"{shot}-{lang}.txt").write_text(page.inner_text("main") + "\n")
+                shoot(page, f"{slug}-{shot}", lang)
+            ctx.close()
+        browser.close()
+    print(f"done: {base}{summary}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("slug", choices=sorted(CASES))
+    ap.add_argument("--data", type=Path, required=True, help="the directory of downloaded files")
+    ap.add_argument("--out", type=Path, required=True, help="the evidence directory")
+    ap.add_argument("--base", default="http://127.0.0.1:8080")
+    args = ap.parse_args()
+    if not re.fullmatch(r"https?://(127\.0\.0\.1|localhost)(:\d+)?", args.base):
+        raise SystemExit("--base must be a local address")
+    run_case(args.slug, CASES[args.slug], args.data, args.out, args.base)
+
+
+if __name__ == "__main__":
+    main()

@@ -140,6 +140,11 @@ function guideSidebar(lang: 'en' | 'ja'): DefaultTheme.SidebarItem[] {
       ],
     },
     {
+      text: t('Practical guides', '実践ガイド'),
+      collapsed: false,
+      items: [{ text: t('Overview', '概要'), link: `${p}/practical/` }],
+    },
+    {
       text: t('Community', 'コミュニティ'),
       collapsed: false,
       items: [{ text: t('Help and support', 'ヘルプとサポート'), link: `${p}/support` }],
