@@ -63,7 +63,7 @@ Administrative,Administrative_Duration,Informational,Informational_Duration,Prod
 3,100.5,0,0,95,1453.640882,0.002105263,0.012761333,0,0,Dec,2,2,3,2,New_Visitor,FALSE,FALSE
 ```
 
-`PageValues` is worth a look before training, because it is close to the answer. It is above 0 in 81% of the sessions that bought and in 11% of the others. It is not the answer itself: it describes the pages the visitor has already seen, so a store knows it while the visit is going on, when it would act. We keep it as an input. [Read the results](#read-the-results) shows how much the model leans on it.
+`PageValues` is worth a look before training, because it is close to the answer. It is above 0 in 81% of the sessions that bought and in 11% of the others. UCI describes it as a Google Analytics measure of the pages the visitor viewed. It is not the `Revenue` column itself, so we keep it as an input. Whether your own site knows this value while a visit is still going on, when the store would act, is for you to check before you rely on it. [Read the results](#read-the-results) shows how much the model leans on it.
 
 ## Prepare the CSV
 
@@ -100,7 +100,7 @@ In our run:
 - **About this model**: a blend of 7 models, 180 models tried, training time 6:16, stopped because the maximum run time was reached.
 - **Most useful inputs**: `PageValues` 46%, `Month` 15%, `ExitRates` 6%, `ProductRelated_Duration` 4%, `ProductRelated` 4%.
 
-Why only 2 stars? The rating measures how far the model gets from "always guess no" (right 85% of the time here, because 85% of the visits do not buy) towards a perfect score. Going from 85% to 90% covers about 0.38 of that distance, which is 2 stars (**How is the rating calculated?** on the summary gives the formula). With a rare answer, the share of right answers says little. What a store needs is whether the model puts the visits that buy at the top, and how often it is right when it says "will buy".
+Why only 2 stars? The rating measures how far the model gets from "always guess no" (right 85% of the time here, because 85% of the visits do not buy) towards a perfect score. Unrounded, the model's **Accuracy** (on the **Metrics** tab, below) is 0.904 and always guessing no is right for 84.5% of the training rows, so the model covers (0.904 − 0.845) / (1 − 0.845) ≈ 0.38 of that distance. That is between 0.2 and 0.4, which gives 2 stars (**How is the rating calculated?** on the summary gives the formula and the bands). With a rare answer, the share of right answers says little. What a store needs is whether the model puts the visits that buy at the top, and how often it is right when it says "will buy".
 
 Press **Open advanced details** and open the **Metrics** tab. It shows the figures measured on rows the models did not learn from. In our run:
 
@@ -110,7 +110,7 @@ Press **Open advanced details** and open the **Metrics** tab. It shows the figur
 
 The `True`/`False` answer is the more likely of the two (the model's **Choosing the predicted class** setting is **Most likely class**). A store does not have to use that cut-off. It can rank visits by the probability and act on the top of the list, or pick its own cut-off: lower to reach more buyers at the cost of more offers to visits that would not buy, higher to make fewer, surer offers.
 
-**Most useful inputs** says what the model relies on. Whether the visitor has viewed pages with a page value (`PageValues`) counts for almost half, then the month (`Month`), then how the visitor moves through the pages (`ExitRates`, time and number of product pages). To see how much the model depends on `PageValues`, we trained a second model in the same way without it: it got 1 out of 5, right about 85% of the time, no better than always guessing "no", with an **AUC** of 0.79 and a **Top-10% lift** of 3.0. Most of what this model can tell comes from `PageValues`, so it is worth checking that your site can supply that value for a visit in progress.
+**Most useful inputs** says what the model relies on. Whether the visitor has viewed pages with a page value (`PageValues`) counts for almost half, then the month (`Month`), then how the visitor moves through the pages (`ExitRates`, time and number of product pages). To see how much the model depends on `PageValues`, we trained a second model in the same way without it: it got 1 out of 5, right about 85% of the time, no better than always guessing "no", with an **AUC** of 0.79 and a **Top-10% lift** of 3.0. Most of what this model can tell comes from `PageValues`, which is why it matters whether your site has that value during a visit.
 
 ## Make predictions
 
