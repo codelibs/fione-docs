@@ -52,7 +52,13 @@ You can ask for these in your own words, such as "a missed fraud costs 100 and a
 - with the lowest cost, which class a miss and a false alarm refer to, so you can check they are the right way round;
 - whole-number answers are read as a number to predict, though they may be classes;
 - two columns together fix the answer, and may give it away;
-- a column repeats over rows and the test data lacks it, so the proposal keeps its rows together and leaves it out as an input.
+- a column repeats over rows and the test data lacks it, so the proposal keeps its rows together and leaves it out as an input;
+- the column to predict has empty values, which training refuses: those rows are usually the ones to predict, and the **Slice rows** module with the condition `<column> is not empty` keeps the rows to learn from, with `<column> is empty` the rows to predict;
+- a quick check can tell the rows of the test or prediction data from the training rows, most by the columns it names, so the validation score may not hold on those rows;
+- columns named like the column to predict with another number, and holding values like its own, look like other answers to the same question, which the rows you will predict won't have (said while the project has no test or prediction data);
+- the test or prediction data lacks columns that a join added to the training data, so join it with the same dataset and key before predicting.
+
+A column that the test data lacks is listed under **Columns left out**, because a model that learned from it could not predict there. A column the proposal leaves out is not warned of as one that may give the answer away.
 
 People who can edit the project press **Start training** (the job starts exactly as shown, once) or **Dismiss**. Viewers see the card without buttons. A decided proposal is final; open the job from its card.
 

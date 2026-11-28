@@ -5,7 +5,7 @@ description: Run Fione's built-in Python modules (joins, calculated columns, lag
 
 # Python modules for data operations
 
-A **Python module** is a data operation that runs as a job on the server: it takes a dataset and a few parameters and produces a new dataset. Fione comes with built-in modules for common table operations (joins, reshaping, calculated columns, values from earlier times, rolling statistics, ranks), k-means clustering and low-rank factorization, and administrators can upload their own.
+A **Python module** is a data operation that runs as a job on the server: it takes a dataset and a few parameters and produces a new dataset. Fione comes with built-in modules for common table operations (joins, reshaping, calculated columns, values from earlier times, rolling statistics, ranks), k-means and Gaussian mixture clustering and low-rank factorization, and administrators can upload their own.
 
 A module never changes its input. Its result is saved as a new dataset in the same project, so you can inspect it, train on it or feed it to another module.
 
@@ -101,12 +101,14 @@ These come as pairs: a `train` module learns from a dataset, and a `predict` mod
 
 | Id | Name | Main parameters |
 |---|---|---|
-| `kmeans_train` | K-means (train) | `columns` (all columns if empty; each must be numeric), `k` (default 3), `init`, `max_iterations`, `standardize` (default `true`), `seed`, `output_columns` |
+| `kmeans_train` | K-means (train) | `columns` (if empty, all columns but those left out as below; each must be numeric), `k` (default 3), `init`, `max_iterations`, `standardize` (default `true`), `seed`, `output_columns` |
 | `kmeans_predict` | K-means (assign clusters) | `module_model_id` (a state from `kmeans_train`), `output_columns` |
+| `gmm_train` | Gaussian mixture (train) | `columns`, `n_components` (default 3), `covariance` (`full`, the default, or `diag`), `bayesian` (default `false`), `n_init` (default 1), `max_iterations`, `power_transform` (default `false`), `standardize` (default `true`), `probability` (default `false`), `seed`, `output_columns` |
+| `gmm_predict` | Gaussian mixture (assign clusters) | `module_model_id` (a state from `gmm_train`), `probability`, `output_columns` |
 | `lowrank_train` | Low-rank projection (train) | `columns`, `method` (`svd` or `nmf`), `n_components` (default 2), `seed`, `output_columns` |
 | `lowrank_predict` | Low-rank projection (project) | `module_model_id` (a state from `lowrank_train`), `output_columns` |
 
-K-means adds a `cluster` column (numbered from 0); the low-rank modules add `component_1`, `component_2` and so on. The result holds only those columns, plus the input columns named in `output_columns`. Missing values are replaced by the column mean seen in training. Every chosen column must be an integer or float column (not text, a date or a boolean), or the job fails and names the offending columns, so list the numeric ones in `columns`. `nmf` needs values of 0 or more. A `predict` module accepts only a state of its own `train` module from the same project.
+K-means and the Gaussian mixture add a `cluster` column (numbered from 0); with `probability`, the Gaussian mixture also adds `cluster_probability`, the probability of that cluster. The low-rank modules add `component_1`, `component_2` and so on. The result holds only those columns, plus the input columns named in `output_columns`. With `columns` empty, a `train` module leaves out the number columns that look like an ID or hold one value, and a notice names them; name them in `columns` to use them. Missing values are replaced by the column mean seen in training. Every chosen column must be an integer or float column (not text, a date or a boolean), or the job fails and names the offending columns, so list the numeric ones in `columns`. `nmf` needs values of 0 or more. `gmm_train` fits on at most 200,000 rows (a sample; every row is then assigned), can first make each column more normal with `power_transform` (Yeo-Johnson), and leaves a notice with the rows in each cluster and the BIC of the fit (lower is better when comparing runs with another `n_components` on the same columns). A `full` mixture is refused when `n_components` times the square of the number of columns passes 250,000; use `diag` or fewer columns. A `predict` module accepts only a state of its own `train` module from the same project.
 
 Each module's full parameter list, with types, defaults and limits, is what `GET /api/v1/modules` returns.
 

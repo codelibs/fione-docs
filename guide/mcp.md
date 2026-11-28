@@ -56,7 +56,7 @@ The tools that change something say so, and a client such as Claude Code asks be
 
 ## A small CSV in a client without a shell
 
-Claude Desktop is one such client. Codex in a sandbox without network access cannot reach the upload URL either, so it takes the same route. A client without a shell cannot run `curl`, so it sends the CSV as text in one call: `upload_dataset` takes `project_id`, `name`, `type` (`train`, `test` or `predict`) and `csv_text`, up to 512 KiB of UTF-8. The model has to write the text out, so this suits small tables. Everything after the upload is the same as above.
+Claude Desktop is one such client. Codex in a sandbox without network access cannot reach the upload URL either, so it takes the same route. A client without a shell cannot run `curl`, so it sends the CSV as text in one call: `upload_dataset` takes `project_id`, `name`, `type` (`train`, `test` or `predict`) and `csv_text` (CSV, or JSON Lines with one object per line), up to 512 KiB of UTF-8. The model has to write the text out, so this suits small tables. Everything after the upload is the same as above.
 
 If the file is too large, the tool says so and names `create_upload_url`; that needs a client with a shell, or you upload the file yourself in the browser and tell the client the dataset exists (`list_datasets` finds it).
 
@@ -109,7 +109,7 @@ With the tools that change things switched off, a client can list projects, data
 | 401 from `/mcp` | The token is missing, wrong or revoked. Create one on the **Account** page; a session cookie does not work. |
 | "busy" | Two calls are already running (a waiting `wait_for_job` holds one). Ask again in a moment. |
 | The upload URL answers 404 | It is unknown, already used, expired, or MCP or its tools that change things are off. Ask for a new one. |
-| The upload answers "invalid_csv" | The file does not parse as a CSV. The answer gives the field counts; fix the file and send it again to the same URL. |
+| The upload answers "invalid_csv" | The file does not parse as a CSV or JSON. The answer says where (the field counts of a CSV, the line of a JSON file); fix the file and send it again to the same URL. |
 | `predict` is refused as too large | Send fewer rows, or use a `predict` dataset with `start_batch_predict` and `get_predictions`. |
 | A write tool is refused | The token's user is a viewer, or has no write access to that project. |
 
