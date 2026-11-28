@@ -43,6 +43,13 @@ IMG = {
     "en": ROOT / "guide" / "practical" / "img",
     "ja": ROOT / "ja" / "guide" / "practical" / "img",
 }
+# The caption of **Most useful inputs** once the model is explained (summary.top_inputs_hint_contrib).
+# Fione explains a new model on its own a few seconds after training; until then the summary
+# lists the training's own importance instead.
+EXPLAINED = {
+    "en": "The columns that moved the predictions most, as a share of all the columns' effect.",
+    "ja": "予測を最も動かした列と、全列の効果に対するその割合です。",
+}
 
 
 @dataclass(frozen=True)
@@ -203,6 +210,18 @@ def shoot(page: Page, name: str, lang: str) -> Path:
     return path
 
 
+def wait_explained(page: Page, lang: str, minutes: int = 10) -> None:
+    """Reload the **Prediction summary** until its **Most useful inputs** has the caption of an
+    explained model, as a reader sees it once the explanation after training has finished."""
+    for _ in range(minutes * 60 // 5):
+        if EXPLAINED[lang] in page.inner_text("main"):
+            return
+        page.wait_for_timeout(5000)
+        page.reload()
+        page.wait_for_load_state("networkidle")
+    raise SystemExit(f"the model was not explained in {minutes} min: see {_path(page)}")
+
+
 def download_bundle(page: Page, out: Path) -> Path:
     """On the **Prediction summary**, press **Download the serving bundle**; save the zip and
     the run command shown under it into ``out``."""
@@ -268,6 +287,8 @@ def run_case(slug: str, case: Case, data: Path, out: Path, base: str) -> None:
                 if shot == "analyze":  # show the choices the run was made with
                     set_inputs(page, case.exclude)
                     set_runtime(page, case.minutes)
+                if shot == "summary":  # the summary as a reader sees it, after the explanation
+                    wait_explained(page, lang)
                 (out / f"{shot}-{lang}.txt").write_text(page.inner_text("main") + "\n")
                 shoot(page, f"{slug}-{shot}", lang)
             ctx.close()

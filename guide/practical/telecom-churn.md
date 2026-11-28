@@ -15,7 +15,7 @@ In the data used here, about 16% of the customers churned. An operator that know
 
 - offer a retention deal, such as a discount or a better plan, to the customers most likely to leave;
 - spend no discount on customers who would stay anyway;
-- look at what the customers likely to leave have in common, such as complaints or falling use.
+- look at what the customers likely to leave have in common, such as complaints or how much they call.
 
 The model answers one question per customer: will this customer churn? It returns a yes/no answer and, more usefully, the probability of yes.
 
@@ -119,13 +119,13 @@ When training ends, the page moves on to the **Prediction summary**.
 
 ## Read the results
 
-![The Prediction summary of our run: 5 out of 5, right about 97% of the time against 84% for always guessing, with Seconds of Use, Frequency of use and Subscription Length as the most useful inputs](./img/telecom-churn-summary.png)
+![The Prediction summary of our run: 5 out of 5, right about 97% of the time against 84% for always guessing, with Status, Seconds of Use and Frequency of use at the top of the most useful inputs](./img/telecom-churn-summary.png)
 
 In our run:
 
 - **Rating**: 5 out of 5. "On rows it did not learn from, the model was right about 97% of the time. Always guessing the most common answer would be right 84% of the time."
 - **About this model**: a blend of 6 models, 186 models tried, training time 6:13.
-- **Most useful inputs**: `Seconds of Use` 18%, `Frequency of use` 18%, `Subscription  Length` 18%, `Status` 15%, `Complains` 13% (the list right after training; see below).
+- **Most useful inputs**: `Status` 13%, `Seconds of Use` 12%, `Frequency of use` 11%, `Subscription  Length` 11%, `Call  Failure` 11%.
 
 Start with the class balance: 84% of the customers stayed, so a "model" that always says "stays" is right 84% of the time and finds no churner at all. The rating measures how far the model gets from that guess towards a perfect score. Unrounded, the model's **Accuracy** (on the **Metrics** tab, below) is 0.969 and always guessing "stays" is right for 84.4% of the training rows, so the model covers (0.969 − 0.844) / (1 − 0.844) ≈ 0.80 of that distance. That is just at 0.8, where 5 stars begin (**How is the rating calculated?** on the summary gives the formula and the bands). For an operator, what counts is whether the model finds the customers who will leave, and how often it is right when it says "will leave".
 
@@ -139,9 +139,9 @@ These figures come from rows of the same data, set aside in turn while the model
 
 The `0`/`1` answer is the more likely of the two (the model's **Choosing the predicted class** setting is **Most likely class**). An operator does not have to use that cut-off. With a budget for a fixed number of offers, it can rank customers by the probability and make offers from the top of the list down; or it can pick its own cut-off: lower to reach more of the customers who would leave at the cost of more offers to customers who would stay, higher to make fewer, surer offers.
 
-The list in **Most useful inputs** changes shortly after training. Right after training it is the list above, captioned "The columns the model relied on most, as a share of all it used."; that list stays on the **Importance** tab. By default, Fione then explains the model on its own, on rows of the training data. Once that is done (about 15 seconds after training in our run), the summary shows another list instead, captioned "The columns that moved the predictions most, as a share of all the columns' effect.": in our run `Status` 13%, `Seconds of Use` 12%, `Frequency of use` 11%, `Subscription  Length` 11%, `Call  Failure` 11%.
+**Most useful inputs** is captioned "The columns that moved the predictions most, as a share of all the columns' effect." Fione works this out on its own shortly after training (about 15 seconds after it in our run), by explaining the model's predictions on rows of the training data. In our run the effect is spread over several columns: whether the customer is active (`Status`), how much they call (`Seconds of Use`, `Frequency of use`), how long they have subscribed (`Subscription  Length`) and how many of their calls failed (`Call  Failure`) each account for 11–13%. Until that explanation is done, the summary shows a different list instead, captioned "The columns the model relied on most, as a share of all it used." and based on the training's own measure; that list stays on the **Importance** tab (in our run `Seconds of Use`, `Frequency of use` and `Subscription  Length` 18% each, `Status` 15%, `Complains` 13%).
 
-The first list says what the model relies on: how much the customer calls (`Seconds of Use`, `Frequency of use`), how long they have subscribed (`Subscription  Length`), whether they are active (`Status`) and whether they complained (`Complains`). To see how much the model depends on `Status`, we trained a second model in the same way without it: it got 4 out of 5, right about 96% of the time (**AUC** 0.99, **Top-10% lift** 6.2). Of the 441 customers who churned it found 375 (85%), against 385 with `Status`, and it said `1` for 39 customers who stayed, against 32. Its rating score, (0.963 − 0.844) / (1 − 0.844) ≈ 0.76, falls just below the 0.8 mark, hence one star less. So the model loses little without `Status`: most of what it can tell comes from use, subscription length and complaints.
+To see how much the model depends on `Status`, we trained a second model in the same way without it: it got 4 out of 5, right about 96% of the time (**AUC** 0.99, **Top-10% lift** 6.2). Of the 441 customers who churned it found 375 (85%), against 385 with `Status`, and it said `1` for 39 customers who stayed, against 32. Its rating score, (0.963 − 0.844) / (1 − 0.844) ≈ 0.76, falls just below the 0.8 mark, hence one star less. So the model loses little without `Status`: the other columns carry most of what it can tell.
 
 ## Make predictions
 
