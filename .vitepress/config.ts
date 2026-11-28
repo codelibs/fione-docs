@@ -142,7 +142,10 @@ function guideSidebar(lang: 'en' | 'ja'): DefaultTheme.SidebarItem[] {
     {
       text: t('Practical guides', '実践ガイド'),
       collapsed: false,
-      items: [{ text: t('Overview', '概要'), link: `${p}/practical/` }],
+      items: [
+        { text: t('Overview', '概要'), link: `${p}/practical/` },
+        { text: t('EC purchase prediction', 'EC サイトの購入予測'), link: `${p}/practical/ecommerce-purchase` },
+      ],
     },
     {
       text: t('Community', 'コミュニティ'),

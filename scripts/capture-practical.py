@@ -58,8 +58,21 @@ class Case:
     shots: tuple[str, ...] = ("analyze", "summary")  # pages to capture: analyze, progress, summary
 
 
+def _ecommerce(data: Path) -> Path:
+    """As the page's ``head``/``tail`` commands: the last 20 sessions go to
+    ``new-sessions.csv`` (with the header), the others to ``train.csv``."""
+    lines = (data / "online_shoppers_intention.csv").read_bytes().splitlines(keepends=True)
+    (data / "new-sessions.csv").write_bytes(b"".join(lines[:1] + lines[-20:]))
+    (data / "train.csv").write_bytes(b"".join(lines[:-20]))
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
-CASES: dict[str, Case] = {}
+CASES: dict[str, Case] = {
+    "ecommerce-purchase": Case(
+        prepare=_ecommerce, target="Revenue", task="classification", minutes=10
+    ),
+}
 
 
 def login(page: Page) -> None:
@@ -132,6 +145,15 @@ def set_inputs(page: Page, exclude: list[str] | tuple[str, ...]) -> list[str]:
     return boxes.evaluate_all("els => els.filter(e => e.checked).map(e => e.value)")
 
 
+def set_runtime(page: Page, minutes: int) -> None:
+    """Choose the **Maximum run time** on **Data analysis**: a preset, or **Other**."""
+    if page.locator(f"#runtime-{minutes}").count():
+        page.check(f"#runtime-{minutes}")
+    else:
+        page.check("#runtime-custom")
+        page.fill("#runtime-custom-minutes", str(minutes))
+
+
 def train(page: Page, minutes: int, row_order: str | None) -> tuple[str, str]:
     """Set the run time (and on **Training settings** the row order), start training and wait
     for the **Prediction summary**; return the paths of the job and of the summary."""
@@ -141,11 +163,7 @@ def train(page: Page, minutes: int, row_order: str | None) -> tuple[str, str]:
     else:
         if row_order:
             raise SystemExit("the row order is set on Training settings (open <dataset>/train)")
-        if page.locator(f"#runtime-{minutes}").count():
-            page.check(f"#runtime-{minutes}")
-        else:
-            page.check("#runtime-custom")
-            page.fill("#runtime-custom-minutes", str(minutes))
+        set_runtime(page, minutes)
     page.click("#run-button")
     page.wait_for_url("**/jobs/*")
     job = _path(page)
@@ -164,6 +182,7 @@ def train(page: Page, minutes: int, row_order: str | None) -> tuple[str, str]:
 
 def shoot(page: Page, name: str, lang: str) -> Path:
     """Save the whole page as ``<name>.png`` next to the page of ``lang``."""
+    page.evaluate("window.scrollTo(0, 0)")  # a sticky header stays where the page was scrolled
     page.wait_for_timeout(400)
     IMG[lang].mkdir(parents=True, exist_ok=True)
     path = IMG[lang] / f"{name}.png"
@@ -233,6 +252,9 @@ def run_case(slug: str, case: Case, data: Path, out: Path, base: str) -> None:
             for shot in case.shots:
                 page.goto(pages[shot])
                 page.wait_for_load_state("networkidle")
+                if shot == "analyze":  # show the choices the run was made with
+                    set_inputs(page, case.exclude)
+                    set_runtime(page, case.minutes)
                 (out / f"{shot}-{lang}.txt").write_text(page.inner_text("main") + "\n")
                 shoot(page, f"{slug}-{shot}", lang)
             ctx.close()

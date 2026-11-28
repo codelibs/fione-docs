@@ -118,7 +118,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 | ユースケース | データ | 予測の種類 | 内容 |
 |---|---|---|---|
-| EC サイトの購入予測 | UCI Online Shoppers Purchasing Intention | 分類 | 一通りの流れを順に |
+| [EC サイトの購入予測](/ja/guide/practical/ecommerce-purchase) | UCI Online Shoppers Purchasing Intention | 分類 | 一通りの流れを順に |
 | 通信サービスの解約予測 | UCI Iranian Churn | 分類 | 小さく整ったデータ |
 | 支払い遅延のリスク | UCI Default of Credit Card Clients | 分類 | Excel ファイルを CSV にする、ID の列 |
 | 営業電話の優先順位 | UCI Bank Marketing | 分類 | 答えを教えてしまう列(`duration`)を除く |

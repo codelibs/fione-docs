@@ -118,7 +118,7 @@ From simple to advanced:
 
 | Use case | Data | Prediction type | What it shows |
 |---|---|---|---|
-| EC purchase prediction | UCI Online Shoppers Purchasing Intention | Classification | The whole flow, step by step |
+| [EC purchase prediction](/guide/practical/ecommerce-purchase) | UCI Online Shoppers Purchasing Intention | Classification | The whole flow, step by step |
 | Telecom churn | UCI Iranian Churn | Classification | A small, clean dataset |
 | Late payment risk | UCI Default of Credit Card Clients | Classification | Turning an Excel file into a CSV; an ID column |
 | Sales call list priority | UCI Bank Marketing | Classification | Leaving out a column that leaks the answer (`duration`) |
