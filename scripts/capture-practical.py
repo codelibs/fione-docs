@@ -126,7 +126,7 @@ def _credit_default(data: Path) -> Path:
 
 def _bank_marketing(data: Path) -> Path:
     """As the page's ``head``/``tail`` commands on ``bank-full.csv`` (unpacked from ``bank.zip``):
-    the last 20 calls go to ``new-clients.csv`` (with the header), the others to ``train.csv``."""
+    the last 20 rows (clients) go to ``new-clients.csv`` (with the header), the others to ``train.csv``."""
     lines = (data / "bank-full.csv").read_bytes().splitlines(keepends=True)
     (data / "new-clients.csv").write_bytes(b"".join(lines[:1] + lines[-20:]))
     (data / "train.csv").write_bytes(b"".join(lines[:-20]))
