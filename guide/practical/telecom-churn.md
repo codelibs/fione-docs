@@ -77,7 +77,7 @@ Before training, look at three things.
 
 First, repeated rows. 300 of the 3,150 rows repeat an earlier row in every column, often in runs: for example, data rows 1 to 10 appear again as rows 951 to 960 and as rows 1,001 to 1,010. UCI does not mention them. Two customers are unlikely to match in every column, including the exact seconds of calls and the customer value, so we read them as copies of the same customer, not as other customers, and remove them. If they stay, a copy can land among the rows Fione learns from and its twin among the rows it checks the models on, and the figures would then look better than they are for new customers. Without the copies, 2,850 rows remain, and 446 of them (15.6%) churned.
 
-Many of the remaining rows also have a near copy. Take rows 6 and 15 of the `new-customers.csv` made below: they have the same `Complains`, `Distinct Called Numbers`, `Age Group`, `Tariff Plan`, `Status`, `Age` and `Churn`, and row 15 has exactly 6 more call failures, 1 more month of subscription, 1 more charge level, 710 more seconds of calls, 11 more calls and 25 more text messages. The same shift links rows 7 and 16 and rows 8 and 17. In our count, 1,370 of the 2,850 rows have the same values as another row in those six columns and differ from it in call failures, months, charge level, seconds and calls by a shift that at least 40 pairs of rows in the file share. UCI does not mention them, and we cannot tell what they are, so we leave them in. Keep them in mind when you read the results: a row the models are checked on can have a near copy among the rows they learn from.
+Many of the remaining rows also have a near copy. Take rows 6 and 15 of the `new-customers.csv` made below: they have the same `Complains`, `Distinct Called Numbers`, `Age Group`, `Tariff Plan`, `Status`, `Age` and `Churn`, and row 15 has exactly 6 more call failures, 1 more month of subscription, 1 more charge level, 710 more seconds of calls, 11 more calls and 25 more text messages. The same shift links rows 7 and 16 and rows 8 and 17. In our count, 1,370 of the 2,850 rows have the same values as another row in those six columns and differ from it in call failures, months, charge level, seconds and calls by a shift that at least 40 pairs of rows among the 2,850 share. UCI does not mention them, and we cannot tell what they are, so we leave them in. Keep them in mind when you read the results: a row the models are checked on can have a near copy among the rows they learn from. In our check, a near copy has the same `Churn` no more often than other rows with the same values in those six columns (82% of the pairs against 88%), so we expect them to raise the figures little; that is our reading, not something we measured on new customers.
 
 Second, `Status`. It is close to the answer: of the customers marked non-active (`2`), 48% churned; of the active ones (`1`), 6% (counted on the 2,850 rows). Whether to keep a column like this depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? UCI gives no more than "1: active, 2: non-active", but by its statement above every column except `Churn` comes from the first nine months, before the outcome. On that statement we keep it. Before you do the same with your own data, check that the status you feed the model is the one at the time you predict, and that a customer who has given notice or already left is not marked non-active because of that. If you cannot be sure, leave `Status` out and expect results like our second run in [Read the results](#read-the-results).
 
@@ -125,7 +125,7 @@ In our run:
 
 - **Rating**: 5 out of 5. "On rows it did not learn from, the model was right about 97% of the time. Always guessing the most common answer would be right 84% of the time."
 - **About this model**: a blend of 6 models, 186 models tried, training time 6:13.
-- **Most useful inputs**: `Seconds of Use` 18%, `Frequency of use` 18%, `Subscription  Length` 18%, `Status` 15%, `Complains` 13%.
+- **Most useful inputs**: `Seconds of Use` 18%, `Frequency of use` 18%, `Subscription  Length` 18%, `Status` 15%, `Complains` 13% (the list right after training; see below).
 
 Start with the class balance: 84% of the customers stayed, so a "model" that always says "stays" is right 84% of the time and finds no churner at all. The rating measures how far the model gets from that guess towards a perfect score. Unrounded, the model's **Accuracy** (on the **Metrics** tab, below) is 0.969 and always guessing "stays" is right for 84.4% of the training rows, so the model covers (0.969 − 0.844) / (1 − 0.844) ≈ 0.80 of that distance. That is just at 0.8, where 5 stars begin (**How is the rating calculated?** on the summary gives the formula and the bands). For an operator, what counts is whether the model finds the customers who will leave, and how often it is right when it says "will leave".
 
@@ -139,7 +139,9 @@ These figures come from rows of the same data, set aside in turn while the model
 
 The `0`/`1` answer is the more likely of the two (the model's **Choosing the predicted class** setting is **Most likely class**). An operator does not have to use that cut-off. With a budget for a fixed number of offers, it can rank customers by the probability and make offers from the top of the list down; or it can pick its own cut-off: lower to reach more of the customers who would leave at the cost of more offers to customers who would stay, higher to make fewer, surer offers.
 
-**Most useful inputs** says what the model relies on: how much the customer calls (`Seconds of Use`, `Frequency of use`), how long they have subscribed (`Subscription  Length`), whether they are active (`Status`) and whether they complained (`Complains`). To see how much the model depends on `Status`, we trained a second model in the same way without it: it got 4 out of 5, right about 96% of the time (**AUC** 0.99, **Top-10% lift** 6.2). Of the 441 customers who churned it found 375 (85%), against 385 with `Status`, and it said `1` for 39 customers who stayed, against 32. Its rating score, (0.963 − 0.844) / (1 − 0.844) ≈ 0.76, falls just below the 0.8 mark, hence one star less. So the model loses little without `Status`: most of what it can tell comes from use, subscription length and complaints.
+The list in **Most useful inputs** changes shortly after training. Right after training it is the list above, captioned "The columns the model relied on most, as a share of all it used."; that list stays on the **Importance** tab. By default, Fione then explains the model on its own, on rows of the training data. Once that is done (about 15 seconds after training in our run), the summary shows another list instead, captioned "The columns that moved the predictions most, as a share of all the columns' effect.": in our run `Status` 13%, `Seconds of Use` 12%, `Frequency of use` 11%, `Subscription  Length` 11%, `Call  Failure` 11%.
+
+The first list says what the model relies on: how much the customer calls (`Seconds of Use`, `Frequency of use`), how long they have subscribed (`Subscription  Length`), whether they are active (`Status`) and whether they complained (`Complains`). To see how much the model depends on `Status`, we trained a second model in the same way without it: it got 4 out of 5, right about 96% of the time (**AUC** 0.99, **Top-10% lift** 6.2). Of the 441 customers who churned it found 375 (85%), against 385 with `Status`, and it said `1` for 39 customers who stayed, against 32. Its rating score, (0.963 − 0.844) / (1 − 0.844) ≈ 0.76, falls just below the 0.8 mark, hence one star less. So the model loses little without `Status`: most of what it can tell comes from use, subscription length and complaints.
 
 ## Make predictions
 
@@ -159,7 +161,7 @@ Predict the 20 customers you set aside:
 | 13 | 1 | 2 | 0.998 | 1 | 1 |
 | 14 | 0 | 2 | 0.90 | 1 | 1 |
 
-All 5 customers who churned got a `p_1` of 0.90 or more, and the other 15 got less than 0.16, so every `predict` matches what happened. 11 of these 20 rows have a near copy in `train.csv`, one of them among the 5 who churned, so this is an easier test than new customers would be. Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each prediction most. For row 1 it starts from an average prediction of 12.1%; `Distinct Called Numbers` (value 9) lowers the chance by 11.3 points and `Seconds of Use` (value 295) raises it by 9.0 points, ending at 15.5%.
+All 5 customers who churned got a `p_1` of 0.90 or more, and the other 15 got less than 0.16, so every `predict` matches what happened. 11 of these 20 rows have a near copy in `train.csv`, one of them among the 5 who churned, so this may be an easier test than new customers would be. Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each prediction most. For row 1 it starts from an average prediction of 12.1%; `Distinct Called Numbers` (value 9) lowers the chance by 11.3 points and `Seconds of Use` (value 295) raises it by 9.0 points, ending at 15.5%.
 
 ## Serve it as an API
 
@@ -195,7 +197,13 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 `class_probabilities` follow the classes of `Churn` in `domains`, `0` then `1`, so the second number is the probability of churn: 0.15 and 0.9997, the same as `p_1` for these rows under **Make predictions**. An operator's system would send each customer's figures and use that number to decide whom to offer a deal.
 
-Write the three names with two spaces exactly as in `/model`. In our run, a request that wrote them with one space got no prediction, only `{"predictions":[{"exception":"missing columns: ['Call  Failure', 'Subscription  Length', 'Charge  Amount']"}]}`, and the HTTP status was still 200, so check the body for `exception`. Values sent as strings, such as `"0"` or `"12.6"` as in the CSV, gave the same probabilities as numbers.
+Write the three names with two spaces exactly as in `/model`. In our run, a request that wrote them with one space got no prediction, only this body, and the HTTP status was still 200, so check the body for `exception`:
+
+```json
+{"predictions":[{"exception":"missing columns: ['Call  Failure', 'Subscription  Length', 'Charge  Amount']"}]}
+```
+
+Values sent as strings, such as `"0"` or `"12.6"` as in the CSV, gave the same probabilities as numbers.
 
 ## From an AI tool
 
