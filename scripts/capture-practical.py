@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import subprocess
 import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -84,6 +85,45 @@ def _telecom_churn(data: Path) -> Path:
     return data / "train.csv"
 
 
+# The page's Excel-to-CSV step: run in a throwaway python container, as the reader does.
+_XLS_TO_CSV = """\
+import csv, sys, xlrd
+sheet = xlrd.open_workbook("/data/default of credit card clients.xls").sheet_by_index(0)
+out = csv.writer(sys.stdout, lineterminator="\\n")
+for r in range(1, sheet.nrows):  # the first row holds X1 to Y; the column names are in the second
+    out.writerow([int(v) if isinstance(v, float) else v for v in sheet.row_values(r)])
+"""
+
+
+def _credit_default(data: Path) -> Path:
+    """As the page's commands: convert the Excel file to ``credit-card-clients.csv`` with
+    ``xlrd`` in a ``python`` container, then the last 20 clients go to ``new-clients.csv``
+    (with the header), the others to ``train.csv``."""
+    pip = "pip install -q --disable-pip-version-check --root-user-action=ignore xlrd==2.0.2"
+    csv = subprocess.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "-i",
+            "-v",
+            f"{data.resolve()}:/data:ro",
+            "python:3.12-slim",
+            "sh",
+            "-c",
+            f"{pip} >&2 && python -",
+        ],
+        input=_XLS_TO_CSV.encode(),
+        capture_output=True,
+        check=True,
+    ).stdout
+    (data / "credit-card-clients.csv").write_bytes(csv)
+    lines = csv.splitlines(keepends=True)
+    (data / "new-clients.csv").write_bytes(b"".join(lines[:1] + lines[-20:]))
+    (data / "train.csv").write_bytes(b"".join(lines[:-20]))
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
 CASES: dict[str, Case] = {
     "ecommerce-purchase": Case(
@@ -91,6 +131,13 @@ CASES: dict[str, Case] = {
     ),
     "telecom-churn": Case(
         prepare=_telecom_churn, target="Churn", task="classification", minutes=10
+    ),
+    "credit-default": Case(
+        prepare=_credit_default,
+        target="default payment next month",
+        task="classification",
+        exclude=("ID",),
+        minutes=10,
     ),
 }
 

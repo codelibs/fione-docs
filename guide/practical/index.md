@@ -120,7 +120,7 @@ From simple to advanced:
 |---|---|---|---|
 | [EC purchase prediction](/guide/practical/ecommerce-purchase) | UCI Online Shoppers Purchasing Intention | Classification | The whole flow, step by step |
 | [Telecom churn prediction](/guide/practical/telecom-churn) | UCI Iranian Churn | Classification | A small dataset with repeated rows |
-| Late payment risk | UCI Default of Credit Card Clients | Classification | Turning an Excel file into a CSV; an ID column |
+| [Late payment risk](/guide/practical/credit-default) | UCI Default of Credit Card Clients | Classification | Turning an Excel file into a CSV; an ID column |
 | Sales call list priority | UCI Bank Marketing | Classification | Leaving out a column that leaks the answer (`duration`) |
 | Equipment failure | UCI AI4I 2020 Predictive Maintenance | Classification | Columns that give the answer away; rare failures |
 | Card fraud | ULB Credit Card Fraud | Classification | Very rare positives; choosing the threshold by cost |

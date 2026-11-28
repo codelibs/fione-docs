@@ -146,6 +146,7 @@ function guideSidebar(lang: 'en' | 'ja'): DefaultTheme.SidebarItem[] {
         { text: t('Overview', '概要'), link: `${p}/practical/` },
         { text: t('EC purchase prediction', 'EC サイトの購入予測'), link: `${p}/practical/ecommerce-purchase` },
         { text: t('Telecom churn prediction', '通信サービスの解約予測'), link: `${p}/practical/telecom-churn` },
+        { text: t('Late payment risk', '支払い遅延のリスク'), link: `${p}/practical/credit-default` },
       ],
     },
     {
