@@ -5,7 +5,7 @@ description: "Train a Fione model on the UCI Iranian Churn data to find the tele
 
 # Predict telecom churn from usage data
 
-A telecom operator loses some customers every year, and keeping one usually costs less than winning a new one. This guide trains a Fione model that gives each customer a probability of leaving (churning). It goes from the download of an open dataset to a `curl` call of the served model.
+A telecom operator loses some of its customers, and can try to keep them if it knows in time who is likely to leave. This guide trains a Fione model that gives each customer a probability of leaving (churning). It goes from the download of an open dataset to a `curl` call of the served model.
 
 Starting Fione from the published images and the general serving steps are in the [practical guides overview](/guide/practical/). This page shows what is particular to this use case.
 
@@ -41,7 +41,7 @@ The zip holds one file, `Customer Churn.csv` (about 130 KB; the name has a space
 
 ## The data
 
-| Column | What it holds (UCI's description) |
+| Column | What it holds |
 |---|---|
 | `Call  Failure` | Number of call failures |
 | `Complains` | `1` if the customer complained, `0` if not |
@@ -54,11 +54,11 @@ The zip holds one file, `Customer Churn.csv` (about 130 KB; the name has a space
 | `Age Group` | Age group, from `1` (youngest) to `5` (oldest) |
 | `Tariff Plan` | `1` pay as you go, `2` contract |
 | `Status` | `1` active, `2` non-active |
-| `Age` | Age, as `15`, `25`, `30`, `45` or `55` |
+| `Age` | Age, as `15`, `25`, `30`, `45` or `55` (UCI does not describe this column; these are the values in the file) |
 | `Customer Value` | "The calculated value of customer" |
 | `Churn` | The answer: `1` if the customer churned, `0` if not |
 
-Three column names have two spaces between their words: `Call  Failure`, `Subscription  Length` and `Charge  Amount`. Fione's pages show them with one space, but the model expects the names as they are in the file; this matters when you call the API (see [Serve it as an API](#serve-it-as-an-api)).
+Three column names have two spaces between their words: `Call  Failure`, `Subscription  Length` and `Charge  Amount`. Fione's pages, and the column names in the text and tables of this page, show them with one space, but the model expects the names as they are in the file. Copy them from the header in the sample below or from `/model` when you call the API (see [Serve it as an API](#serve-it-as-an-api)).
 
 The file differs from UCI's page in a few details: UCI counts 13 columns (the file has 13 inputs plus `Churn`), lists an "Anonymous Customer ID" that is not in the file, and describes `Charge  Amount` as 0 to 9, while 7 rows have 10. `Age` is the same information as `Age Group`: each group has exactly one age (group 1 is 15, 2 is 25, 3 is 30, 4 is 45, 5 is 55).
 
@@ -76,6 +76,8 @@ Call  Failure,Complains,Subscription  Length,Charge  Amount,Seconds of Use,Frequ
 Before training, look at three things.
 
 First, repeated rows. 300 of the 3,150 rows repeat an earlier row in every column, often in runs: for example, data rows 1 to 10 appear again as rows 951 to 960 and as rows 1,001 to 1,010. UCI does not mention them. Two customers are unlikely to match in every column, including the exact seconds of calls and the customer value, so we read them as copies of the same customer, not as other customers, and remove them. If they stay, a copy can land among the rows Fione learns from and its twin among the rows it checks the models on, and the figures would then look better than they are for new customers. Without the copies, 2,850 rows remain, and 446 of them (15.6%) churned.
+
+Many of the remaining rows also have a near copy. Take rows 6 and 15 of the `new-customers.csv` made below: they have the same `Complains`, `Distinct Called Numbers`, `Age Group`, `Tariff Plan`, `Status`, `Age` and `Churn`, and row 15 has exactly 6 more call failures, 1 more month of subscription, 1 more charge level, 710 more seconds of calls, 11 more calls and 25 more text messages. The same shift links rows 7 and 16 and rows 8 and 17. In our count, 1,370 of the 2,850 rows have the same values as another row in those six columns and differ from it in call failures, months, charge level, seconds and calls by a shift that at least 40 pairs of rows in the file share. UCI does not mention them, and we cannot tell what they are, so we leave them in. Keep them in mind when you read the results: a row the models are checked on can have a near copy among the rows they learn from.
 
 Second, `Status`. It is close to the answer: of the customers marked non-active (`2`), 48% churned; of the active ones (`1`), 6% (counted on the 2,850 rows). Whether to keep a column like this depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? UCI gives no more than "1: active, 2: non-active", but by its statement above every column except `Churn` comes from the first nine months, before the outcome. On that statement we keep it. Before you do the same with your own data, check that the status you feed the model is the one at the time you predict, and that a customer who has given notice or already left is not marked non-active because of that. If you cannot be sure, leave `Status` out and expect results like our second run in [Read the results](#read-the-results).
 
@@ -99,7 +101,7 @@ print(len(lines) - 1, "rows,", len(rows), "after removing copies")
 PY
 ```
 
-It prints `3150 rows, 2850 after removing copies`. Of the 20 customers set aside, 5 churned. Remove the copies before setting rows aside: in the original file, 19 of the last 20 rows also appear earlier, so the model would already have learned from them.
+It prints `3150 rows, 2850 after removing copies`. Of the 20 customers set aside, 5 churned. Remove the copies before setting rows aside: in the original file, 19 of the last 20 rows also appear earlier, so the model would already have learned from them. The near copies stay: 11 of the 20 customers set aside have one in `train.csv`, so they are not entirely new to the model.
 
 ## Train the model
 
@@ -133,7 +135,7 @@ Press **Open advanced details** and open the **Metrics** tab. It shows the figur
 - **Top-10% lift** 6.3: the 10% of customers the model rates most likely to leave churned 6.3 times as often as the average customer: about 99% of them, against 16% of all customers.
 - **Confusion matrix**: of the 441 customers who churned, the model said `1` for 385 (87%) and missed 56. Of the 2,389 who stayed, it said `1` for 32 (1%). Of the 417 customers it called `1`, 385 (92%) did churn (**Precision** 0.923).
 
-These figures come from rows of the same data, set aside in turn while the models learn. They tell you how well the model works on customers like these; before an operator relies on it, it should also be checked on later customers of its own.
+These figures come from rows of the same data, set aside in turn while the models learn. Because near copies stay in the data, a row the models are checked on can have a twin among the rows they learn from, so the figures may be higher than they would be for new customers. They tell you how well the model works on customers like these; before an operator relies on it, it should also be checked on later customers of its own.
 
 The `0`/`1` answer is the more likely of the two (the model's **Choosing the predicted class** setting is **Most likely class**). An operator does not have to use that cut-off. With a budget for a fixed number of offers, it can rank customers by the probability and make offers from the top of the list down; or it can pick its own cut-off: lower to reach more of the customers who would leave at the cost of more offers to customers who would stay, higher to make fewer, surer offers.
 
@@ -157,7 +159,7 @@ Predict the 20 customers you set aside:
 | 13 | 1 | 2 | 0.998 | 1 | 1 |
 | 14 | 0 | 2 | 0.90 | 1 | 1 |
 
-All 5 customers who churned got a `p_1` of 0.90 or more, and the other 15 got less than 0.16, so every `predict` matches what happened. Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each prediction most. For row 1 it starts from an average prediction of 12.1%; `Distinct Called Numbers` (value 9) lowers the chance by 11.3 points and `Seconds of Use` (value 295) raises it by 9.0 points, ending at 15.5%.
+All 5 customers who churned got a `p_1` of 0.90 or more, and the other 15 got less than 0.16, so every `predict` matches what happened. 11 of these 20 rows have a near copy in `train.csv`, one of them among the 5 who churned, so this is an easier test than new customers would be. Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each prediction most. For row 1 it starts from an average prediction of 12.1%; `Distinct Called Numbers` (value 9) lowers the chance by 11.3 points and `Seconds of Use` (value 295) raises it by 9.0 points, ending at 15.5%.
 
 ## Serve it as an API
 
