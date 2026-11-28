@@ -152,6 +152,7 @@ function guideSidebar(lang: 'en' | 'ja'): DefaultTheme.SidebarItem[] {
         { text: t('Card fraud', 'カード不正利用の検知'), link: `${p}/practical/fraud-detection` },
         { text: t('Rental demand', 'レンタル需要の予測'), link: `${p}/practical/bike-demand` },
         { text: t('Appliance energy', '家電の消費電力'), link: `${p}/practical/energy-consumption` },
+        { text: t('Property price', '不動産の取引価格'), link: `${p}/practical/real-estate-price` },
       ],
     },
     {

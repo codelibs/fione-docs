@@ -126,7 +126,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 | [カード不正利用の検知](/ja/guide/practical/fraud-detection) | ULB Credit Card Fraud | 分類 | ごくまれな陽性、コストからしきい値を決める |
 | [レンタル需要の予測](/ja/guide/practical/bike-demand) | UCI Bike Sharing | 回帰 | 時間順の行、足すと答えになる列 |
 | [家電の消費電力(応用)](/ja/guide/practical/energy-consumption) | UCI Appliances Energy Prediction | 回帰 | 時間順の検証、ランダムな列 |
-| 不動産の取引価格 | 国土交通省 不動産情報ライブラリ(取引価格情報) | 回帰 | 日本語の CSV、価格から計算された列 |
+| [不動産の取引価格](/ja/guide/practical/real-estate-price) | 国土交通省 不動産情報ライブラリ(取引価格情報) | 回帰 | Shift_JIS の日本語 CSV、桁外れの価格 1 件、価格の対数での学習 |
 | エリアマーケティング | 統計センター SSDSE-A(市区町村) | 回帰 | 複数行の見出し、人口あたりの目的値 |
 | メッセージの振り分けとスパム判定 | UCI SMS Spam Collection | 分類 | テキストの列、重複したメッセージ |
 

@@ -126,7 +126,7 @@ From simple to advanced:
 | [Card fraud](/guide/practical/fraud-detection) | ULB Credit Card Fraud | Classification | Very rare positives; choosing the threshold by cost |
 | [Rental demand](/guide/practical/bike-demand) | UCI Bike Sharing | Regression | Rows in time order; columns that add up to the answer |
 | [Appliance energy (advanced)](/guide/practical/energy-consumption) | UCI Appliances Energy Prediction | Regression | Validation in time order; random columns |
-| Property price | MLIT 不動産情報ライブラリ, transaction prices | Regression | A Japanese CSV; columns derived from the price |
+| [Property price](/guide/practical/real-estate-price) | MLIT 不動産情報ライブラリ, transaction prices | Regression | A Japanese Shift_JIS CSV; one extreme price; the price learned as a logarithm |
 | Area marketing | NSTAC SSDSE-A (municipalities) | Regression | A header of several rows; a per-person target |
 | Message routing and spam | UCI SMS Spam Collection | Classification | A text column; duplicate messages |
 

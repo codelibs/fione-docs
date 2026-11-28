@@ -25,6 +25,7 @@ The administrator is ``docs-admin``. On a stack that has no administrator yet, a
 from __future__ import annotations
 
 import argparse
+import csv
 import os
 import re
 import subprocess
@@ -63,6 +64,7 @@ class Case:
     exclude: tuple[str, ...] = ()  # input columns to uncheck
     minutes: int = 3  # Maximum run time
     row_order: str | None = None  # the column for "Order of the rows in time" (Training settings)
+    target_transform: str | None = None  # "Learning the target" (Training settings): "log1p"
     # pages to capture: analyze, settings (Training settings), progress, summary
     shots: tuple[str, ...] = ("analyze", "summary")
 
@@ -172,6 +174,25 @@ def _energy_consumption(data: Path) -> Path:
     return data / "train.csv"
 
 
+def _real_estate_price(data: Path) -> Path:
+    """As the page's ``python3`` command on ``Tokyo_20251_20254.csv`` (Shift_JIS, kept as it
+    is): leave out the sales above 50,000,000 yen per square metre, then the sales of the
+    fourth quarter of 2025 go to ``new-sales.csv`` (with the header), the others to
+    ``train.csv``."""
+    lines = (data / "Tokyo_20251_20254.csv").read_bytes().splitlines(keepends=True)
+    header = next(csv.reader([lines[0].decode("cp932")]))
+    price, area, when = (header.index(n) for n in ("取引価格（総額）", "面積（㎡）", "取引時期"))
+    train, new = [lines[0]], [lines[0]]
+    for line in lines[1:]:
+        row = next(csv.reader([line.decode("cp932")]))
+        if int(row[price]) > 50_000_000 * int(row[area]):
+            continue
+        (new if row[when] == "2025年第4四半期" else train).append(line)
+    (data / "new-sales.csv").write_bytes(b"".join(new))
+    (data / "train.csv").write_bytes(b"".join(train))
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
 CASES: dict[str, Case] = {
     "ecommerce-purchase": Case(
@@ -223,6 +244,15 @@ CASES: dict[str, Case] = {
         task="regression",
         minutes=10,
         row_order="date",
+        shots=("settings", "summary"),
+    ),
+    "real-estate-price": Case(
+        prepare=_real_estate_price,
+        target="取引価格（総額）",
+        task="regression",
+        exclude=("取引時期",),  # Fione unchecks the columns of one value itself
+        minutes=10,
+        target_transform="log1p",
         shots=("settings", "summary"),
     ),
 }
@@ -392,10 +422,12 @@ def run_case(slug: str, case: Case, data: Path, out: Path, base: str) -> None:
         login(page)
         project = new_project(page, slug)
         dataset = upload(page, project, csv)
-        if case.row_order:
+        if case.row_order or case.target_transform:  # set on Training settings
             page.goto(f"{dataset}/train?target={quote(case.target)}")
         set_target(page, case.target, case.task)
         inputs = set_inputs(page, case.exclude)
+        if case.target_transform:
+            page.select_option("#f-target_transform", case.target_transform)
         (out / "inputs.txt").write_text("\n".join(inputs) + "\n")
         job, summary = train(page, case.minutes, case.row_order)
         model_id = summary.removesuffix("/summary").rsplit("/", 1)[1]
@@ -426,6 +458,7 @@ def run_case(slug: str, case: Case, data: Path, out: Path, base: str) -> None:
                     set_inputs(page, case.exclude)
                     page.fill("#f-max_runtime_minutes", str(case.minutes))
                     page.select_option("#f-time_column", case.row_order or "")
+                    page.select_option("#f-target_transform", case.target_transform or "none")
                 if shot == "summary":  # the summary as a reader sees it, after the explanation
                     wait_explained(page, lang)
                 (out / f"{shot}-{lang}.txt").write_text(page.inner_text("main") + "\n")
