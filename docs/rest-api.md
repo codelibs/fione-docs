@@ -50,7 +50,7 @@ The web app signs in with `POST /auth/login` and a session cookie. A request tha
 - **Timestamps.** Projects, datasets and tokens carry `created_at` as `"YYYY-MM-DD HH:MM:SS"` in UTC. Jobs, models and job events carry Unix time in seconds.
 - **Status codes.** A request that creates something (a project, dataset, user, token, job, import or module) answers `201`; deleting one item, sharing and logging out answer `204` with no body.
 - **Lists** are returned as JSON arrays with no paging. `GET /jobs` returns the newest `limit` jobs (200 by default, at most 1000).
-- **Size limits.** A JSON body is at most 1 MiB. The body of an upload (a dataset, a model import or a Python module) is at most `FIONE_MAX_UPLOAD_BYTES` (1 GiB by default; see [Configuration](/docs/configuration)). A model import is at most 512 MiB, or the upload limit when that is smaller.
+- **Size limits.** A JSON body is at most 1 MiB. A file to upload (a dataset, a model to import or a Python module) is at most `FIONE_MAX_UPLOAD_BYTES` (1 GiB by default; see [Configuration](/docs/configuration)). A model import is at most 512 MiB, or the upload limit when that is smaller.
 - **Visibility.** A project you cannot read does not exist as far as you are concerned: you get `404`, not `403`. You get `403` when you can read the project but lack the access the call needs.
 
 ## Examples
