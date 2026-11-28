@@ -122,7 +122,7 @@ From simple to advanced:
 | [Telecom churn prediction](/guide/practical/telecom-churn) | UCI Iranian Churn | Classification | A small dataset with repeated rows |
 | [Late payment risk](/guide/practical/credit-default) | UCI Default of Credit Card Clients | Classification | Turning an Excel file into a CSV; an ID column |
 | [Sales call list priority](/guide/practical/bank-marketing) | UCI Bank Marketing | Classification | Leaving out a column known only after the call (`duration`) |
-| Equipment failure | UCI AI4I 2020 Predictive Maintenance | Classification | Columns that give the answer away; rare failures |
+| [Equipment failure](/guide/practical/predictive-maintenance) | UCI AI4I 2020 Predictive Maintenance | Classification | Columns that give the answer away; rare failures |
 | Card fraud | ULB Credit Card Fraud | Classification | Very rare positives; choosing the threshold by cost |
 | Rental demand | UCI Bike Sharing | Regression | Rows in time order; columns that add up to the answer |
 | Appliance energy (advanced) | UCI Appliances Energy Prediction | Regression | Validation in time order; random columns |

@@ -133,6 +133,15 @@ def _bank_marketing(data: Path) -> Path:
     return data / "train.csv"
 
 
+def _predictive_maintenance(data: Path) -> Path:
+    """As the page's ``head``/``tail`` commands on ``ai4i2020.csv``: the last 500 rows (process
+    runs) go to ``new-runs.csv`` (with the header), the others to ``train.csv``."""
+    lines = (data / "ai4i2020.csv").read_bytes().splitlines(keepends=True)
+    (data / "new-runs.csv").write_bytes(b"".join(lines[:1] + lines[-500:]))
+    (data / "train.csv").write_bytes(b"".join(lines[:-500]))
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
 CASES: dict[str, Case] = {
     "ecommerce-purchase": Case(
@@ -153,6 +162,13 @@ CASES: dict[str, Case] = {
         target="y",
         task="classification",
         exclude=("duration",),
+        minutes=10,
+    ),
+    "predictive-maintenance": Case(
+        prepare=_predictive_maintenance,
+        target="Machine failure",
+        task="classification",
+        exclude=("TWF", "HDF", "PWF", "OSF", "RNF"),  # Fione unchecks UDI and Product ID itself
         minutes=10,
     ),
 }
