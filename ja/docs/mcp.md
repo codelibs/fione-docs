@@ -70,7 +70,7 @@ codex mcp add fione --url http://127.0.0.1:8080/mcp --bearer-token-env-var FIONE
 |---|---|
 | `create_project` | ユーザーが所有するプロジェクトを作り、`project_id` を返します。 |
 | `upload_dataset` | `csv_text` にインラインで送った CSV の文章、または JSON Lines (1 行にオブジェクト 1 つ) (UTF-8 で 512 KiB まで) から、データセット (タイプ `train`、`test`、`predict`) を追加します。 |
-| `create_upload_url` | `FIONE_MAX_UPLOAD_BYTES` までの大きさの CSV か JSON (オブジェクトの配列か JSON Lines) のファイルを送るための、一度だけ使える URL を返します。 |
+| `create_upload_url` | `FIONE_MAX_UPLOAD_BYTES` までの大きさの CSV か JSON (オブジェクトの配列か JSON Lines) のファイル (JSON の配列は 200 MiB まで) を送るための、一度だけ使える URL を返します。 |
 | `start_training`、`start_batch_predict`、`run_module` | ジョブを積み、`job_id` を返します。`start_training` は `project_id`、`dataset_id`、`config` (`target` を含む学習設定)、任意の `name` と、任意の `extra_dataset_ids` (学習だけに使う、プロジェクトのほかの学習データ。[追加の学習データ](/ja/guide/automl#extra-training-data)を参照) を受け取ります。 |
 | `list_modules` | Python モジュールを、種類とパラメーターとともに一覧します。 |
 | `get_job`、`wait_for_job`、`list_jobs` | ジョブの状態と、終了後はその結果 (学習の `model_id`、バッチ予測の `dataset_id`) を返します。`list_jobs` は新しい順に 50 件で、`project_id` と `status` (`queued`、`running`、`done`、`failed`、`cancelled`) で絞り込めます。 |
