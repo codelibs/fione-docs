@@ -153,6 +153,7 @@ function guideSidebar(lang: 'en' | 'ja'): DefaultTheme.SidebarItem[] {
         { text: t('Rental demand', 'レンタル需要の予測'), link: `${p}/practical/bike-demand` },
         { text: t('Appliance energy', '家電の消費電力'), link: `${p}/practical/energy-consumption` },
         { text: t('Property price', '不動産の取引価格'), link: `${p}/practical/real-estate-price` },
+        { text: t('Area marketing', 'エリアマーケティング'), link: `${p}/practical/area-marketing` },
       ],
     },
     {

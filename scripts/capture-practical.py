@@ -193,6 +193,26 @@ def _real_estate_price(data: Path) -> Path:
     return data / "train.csv"
 
 
+def _area_marketing(data: Path) -> Path:
+    """As the page's ``python3`` command on ``SSDSE-A-2026.csv`` (Shift_JIS): the third row
+    is the header; leave out the municipalities with a population of 0, add the restaurants
+    per 10,000 people, then every tenth municipality goes to ``new-areas.csv`` (with the
+    header), the others to ``train.csv``, both in Shift_JIS."""
+    with open(data / "SSDSE-A-2026.csv", encoding="cp932", newline="") as f:
+        rows = list(csv.reader(f))
+    header = rows[2] + ["人口1万人当たり飲食店数"]
+    pop, shops = header.index("総人口"), header.index("飲食店数")
+    rows = [r + [f"{int(r[shops]) * 10000 / int(r[pop]):.2f}"] for r in rows[3:] if int(r[pop]) > 0]
+    parts = {
+        "train.csv": [r for i, r in enumerate(rows) if i % 10 != 9],
+        "new-areas.csv": rows[9::10],
+    }
+    for name, part in parts.items():
+        with open(data / name, "w", encoding="cp932", newline="") as f:
+            csv.writer(f).writerows([header] + part)
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
 CASES: dict[str, Case] = {
     "ecommerce-purchase": Case(
@@ -254,6 +274,20 @@ CASES: dict[str, Case] = {
         minutes=10,
         target_transform="log1p",
         shots=("settings", "summary"),
+    ),
+    "area-marketing": Case(
+        prepare=_area_marketing,
+        target="人口1万人当たり飲食店数",
+        task="regression",
+        exclude=(  # the numerator, the counts that include the restaurants, the names
+            "飲食店数",
+            "事業所数（民営）",
+            "事業所数（民営）（宿泊業、飲食サービス業）",
+            "従業者数（民営）",
+            "従業者数（民営）（宿泊業、飲食サービス業）",
+            "市区町村",
+        ),  # Fione unchecks 地域コード and four finance columns itself
+        minutes=10,
     ),
 }
 
