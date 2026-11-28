@@ -121,7 +121,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 | [EC サイトの購入予測](/ja/guide/practical/ecommerce-purchase) | UCI Online Shoppers Purchasing Intention | 分類 | 一通りの流れを順に |
 | [通信サービスの解約予測](/ja/guide/practical/telecom-churn) | UCI Iranian Churn | 分類 | 重複した行を含む小さなデータ |
 | [支払い遅延のリスク](/ja/guide/practical/credit-default) | UCI Default of Credit Card Clients | 分類 | Excel ファイルを CSV にする、ID の列 |
-| 営業電話の優先順位 | UCI Bank Marketing | 分類 | 答えを教えてしまう列(`duration`)を除く |
+| [営業電話の優先順位](/ja/guide/practical/bank-marketing) | UCI Bank Marketing | 分類 | 電話の後にしかわからない列(`duration`)を除く |
 | 設備の故障予測 | UCI AI4I 2020 Predictive Maintenance | 分類 | 答えを教えてしまう列、まれな故障 |
 | カード不正利用の検知 | ULB Credit Card Fraud | 分類 | ごくまれな陽性、コストからしきい値を決める |
 | レンタル需要の予測 | UCI Bike Sharing | 回帰 | 時間順の行、足すと答えになる列 |

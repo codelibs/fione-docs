@@ -124,6 +124,15 @@ def _credit_default(data: Path) -> Path:
     return data / "train.csv"
 
 
+def _bank_marketing(data: Path) -> Path:
+    """As the page's ``head``/``tail`` commands on ``bank-full.csv`` (unpacked from ``bank.zip``):
+    the last 20 calls go to ``new-clients.csv`` (with the header), the others to ``train.csv``."""
+    lines = (data / "bank-full.csv").read_bytes().splitlines(keepends=True)
+    (data / "new-clients.csv").write_bytes(b"".join(lines[:1] + lines[-20:]))
+    (data / "train.csv").write_bytes(b"".join(lines[:-20]))
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
 CASES: dict[str, Case] = {
     "ecommerce-purchase": Case(
@@ -137,6 +146,13 @@ CASES: dict[str, Case] = {
         target="default payment next month",
         task="classification",
         exclude=("ID",),
+        minutes=10,
+    ),
+    "bank-marketing": Case(
+        prepare=_bank_marketing,
+        target="y",
+        task="classification",
+        exclude=("duration",),
         minutes=10,
     ),
 }
