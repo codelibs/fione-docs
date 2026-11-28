@@ -87,7 +87,7 @@ Fourth, when the values are known. UCI does not say at what point of a run the t
 wc -l ai4i2020.csv
 ```
 
-Then keep some runs apart, so that you can later predict rows the model never learned from. With only 3% failures, 20 rows would likely hold none (the last 20 of the file do not), so keep more: the header and the last 500 rows in `new-runs.csv`, and train on the other 9,500 rows in `train.csv`:
+Then keep some runs apart, so that you can later predict rows the model never learned from. With only 3% failures, 20 rows may well hold none (the last 20 of the file do not), so keep more: the header and the last 500 rows in `new-runs.csv`, and train on the other 9,500 rows in `train.csv`:
 
 ```sh
 head -n 9501 ai4i2020.csv > train.csv
@@ -103,7 +103,7 @@ Keep the five failure-mode columns in both files: you will uncheck them in Fione
 1. On **Projects**, create a project (we named it `predictive-maintenance`) and open it.
 2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 9,500 rows, 14 columns and 0% empty cells.
 3. Under **What do you want to predict?**, choose `Machine failure`. Fione sees two values in it and suggests **Classification**.
-4. Under **Which columns should the model learn from?**, Fione has unchecked `UDI` and `Product ID` ("Looks like an ID: every value is different, so it cannot help predict."); the other 12 columns are checked. Uncheck `TWF`, `HDF`, `PWF`, `OSF` and `RNF`. Fione reads `Type` and the five failure-mode columns as **Category** and the five measurements as **Number**.
+4. Under **Which columns should the model learn from?**, Fione has unchecked `UDI` and `Product ID` ("Looks like an ID: every value is different, so it cannot help predict."); the other 11 inputs are checked. Uncheck `TWF`, `HDF`, `PWF`, `OSF` and `RNF`. Fione reads `Type` and the five failure-mode columns as **Category** and the five measurements as **Number**.
 5. Keep **Classification** under **Prediction type**.
 6. Under **Maximum run time**, choose **10 min** (the default is 3 min; a longer run can find better models).
 7. Press **Run**.
@@ -132,7 +132,7 @@ Press **Open advanced details** and open the **Metrics** tab. It shows the figur
 - **Top-10% lift** 9.6: the 10% of runs the model rates most at risk failed 9.6 times as often as the average run. Since only 3.4% of the runs failed, 10 is the most possible: those 10% hold about 96% of all the failures.
 - **Average precision** 0.91: "How well the true cases are ranked first; it suits rare cases." On the **Overview** tab, the **Ranking metric** is **Average precision (classification)**: Fione picked it to compare the models it tried, as the answer is rare.
 
-So a maintenance team that looks at the 10% of runs the model rates most at risk would see almost every failure, and the `1` answers alone catch four failures in five with very few false alarms. The failures it misses are most likely those that no input can explain: tool wear failures at a random wear time and failures without a mode (the **Metrics** tab does not say which runs were missed). These figures come from rows of the same data, set aside in turn while the models learn; because no time order is set, Fione shuffles the rows before setting them aside. Remember also that the failures here follow fixed rules (see [The data](#the-data)); on a real machine, check the model on runs it has not learned from before relying on it.
+So a maintenance team that looks at the 10% of runs the model rates most at risk would see almost every failure, and the `1` answers alone catch four failures in five with very few false alarms. The **Metrics** tab does not say which runs were missed. Of the 326 failures in `train.csv`, 50 do not follow UCI's three fixed rules: 41 tool wear failures, which UCI says happen at a randomly chosen wear time, and the 9 failures without a mode. So at least 12 of the 62 missed failures do follow those rules: the model does not learn the rules perfectly either. These figures come from rows of the same data, set aside in turn while the models learn; because no time order is set, Fione shuffles the rows before setting them aside. Remember also that the failures here follow fixed rules (see [The data](#the-data)); on a real machine, check the model on runs it has not learned from before relying on it.
 
 The `1`/`0` answer is the more likely of the two (the model's **Choosing the predicted class** setting is **Most likely class**), so the model says `1` only when it rates a failure more likely than not. A plant does not have to use that cut-off. If a missed failure costs far more than an inspection, it can sort the runs by the probability and inspect from the top down, or inspect every run above a lower probability.
 
