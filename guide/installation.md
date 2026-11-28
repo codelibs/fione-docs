@@ -14,7 +14,7 @@ This page takes you from nothing to a running Fione with an administrator accoun
 - `git` and `openssl` (and `unzip` and `curl` for the Fione Serving and REST API examples).
 - A current browser. Dark mode needs Chrome or Edge 123+, Firefox 120+ or Safari 17.5+; older ones get the light theme only.
 
-The images are built on your machine from the Fione repository, on amd64 or arm64 (Apple silicon).
+The images are built on your machine from the Fione repository, on amd64 or arm64 (Apple silicon). Prebuilt images tagged `snapshot` are also published; the [practical guides](/guide/practical/) start Fione from them.
 
 ## 1. Get Fione and set its secrets
 

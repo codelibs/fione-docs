@@ -14,7 +14,7 @@ description: Docker Compose で Fione をインストールし、シークレッ
 - `git`、`openssl` (Fione Serving と REST API の例には `unzip` と `curl` も)。
 - 現在のブラウザ。ダークモードには Chrome または Edge 123 以降、Firefox 120 以降、Safari 17.5 以降が必要です(それより古いブラウザではライトテーマだけ使えます)。
 
-イメージは、Fione のリポジトリからお使いのマシン上でビルドします。amd64 と arm64(Apple シリコン)で動きます。
+イメージは、Fione のリポジトリからお使いのマシン上でビルドします。amd64 と arm64(Apple シリコン)で動きます。ビルド済みの `snapshot` タグのイメージも公開していて、[実践ガイド](/ja/guide/practical/) ではそれで Fione を起動します。
 
 ## 1. Fione を取得してシークレットを設定する
 

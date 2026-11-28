@@ -64,14 +64,15 @@ The **Serve it from your own system** card shows the command to run. For a model
 docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
-In the directory where you downloaded the bundle, unpack it and run that command:
+The bundle is named `fione-serving-<model name>-<model number>.zip` and holds a `model/` directory with `manifest.json` and `model.joblib`. In the directory where you downloaded it, unpack it into a directory of its own, so that the bundles of several guides stay apart, and run that command there. Use the name of your file; for the model our run trained on `iris.csv` from the quick start:
 
 ```sh
-unzip fione-serving-*.zip
+unzip fione-serving-species-model-2026-11-28-05-57-5.zip -d fione-serving-species-model-2026-11-28-05-57-5
+cd fione-serving-species-model-2026-11-28-05-57-5
 docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
-The zip holds a `model/` directory with `manifest.json` and `model.joblib`. In another terminal, check that the server is up, ask which columns the model expects, and send rows to predict. With a model trained on `iris.csv` from the quick start:
+In another terminal, check that the server is up, ask which columns the model expects, and send rows to predict. For that iris model:
 
 ```sh
 curl -s -o /dev/null -w '%{http_code}\n' localhost:8081/ping
