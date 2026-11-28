@@ -68,7 +68,8 @@ class Case:
     # pages to capture: analyze, settings (Training settings), progress, summary
     shots: tuple[str, ...] = ("analyze", "summary")
     # parts of a long analyze page to save instead of the whole page: (name, first input column,
-    # last input column); None as the first is the top of the page, as the last the Run button
+    # last input column); None as the first is the top of the page, as the last the Run button;
+    # "css=<selector>" in place of a column is that element
     clips: tuple[tuple[str, str | None, str | None], ...] = ()
 
 
@@ -216,6 +217,24 @@ def _area_marketing(data: Path) -> Path:
     return data / "train.csv"
 
 
+def _inquiry_classification(data: Path) -> Path:
+    """As the page's ``python3`` command on ``SMSSpamCollection`` (a label and a message per
+    line, TAB-separated, no header): keep the first of each repeated message, in file order,
+    then the last 500 go to ``new-messages.csv``, the others to ``train.csv``, both as CSV with
+    the header ``label,text``."""
+    rows, seen = [], set()
+    with open(data / "SMSSpamCollection", encoding="utf-8") as f:
+        for line in f:
+            label, text = line.rstrip("\n").split("\t", 1)
+            if text not in seen:
+                seen.add(text)
+                rows.append([label, text])
+    for name, part in (("train.csv", rows[:-500]), ("new-messages.csv", rows[-500:])):
+        with open(data / name, "w", encoding="utf-8", newline="") as f:
+            csv.writer(f).writerows([["label", "text"]] + part)
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
 CASES: dict[str, Case] = {
     "ecommerce-purchase": Case(
@@ -296,6 +315,14 @@ CASES: dict[str, Case] = {
             ("analyze-counts", "事業所数（民営）", "土木費（市町村財政）"),
             ("analyze-run", "飲食店数", None),
         ),
+    ),
+    "inquiry-classification": Case(
+        prepare=_inquiry_classification,
+        target="label",
+        task="classification",
+        minutes=10,
+        # from the target block to Run: the first rows above it show messages with phone numbers
+        clips=(("analyze", "css=section[aria-labelledby=target-title]", None),),
     ),
 }
 
@@ -424,6 +451,8 @@ def shoot_clip(page: Page, name: str, lang: str, first: str | None, last: str | 
     def box(column: str | None, default: str) -> dict:
         if column is None:
             return page.locator(default).bounding_box()
+        if column.startswith("css="):
+            return page.locator(column).bounding_box()
         row = page.locator("form[data-run-form] li.column-list__item").filter(
             has=page.locator(f'input[name=inputs][value="{column}"]')
         )

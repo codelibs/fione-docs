@@ -128,6 +128,6 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 | [家電の消費電力(応用)](/ja/guide/practical/energy-consumption) | UCI Appliances Energy Prediction | 回帰 | 時間順の検証、ランダムな列 |
 | [不動産の取引価格](/ja/guide/practical/real-estate-price) | 国土交通省 不動産情報ライブラリ(取引価格情報) | 回帰 | Shift_JIS の日本語 CSV、桁外れの価格 1 件、価格の対数での学習 |
 | [エリアマーケティング](/ja/guide/practical/area-marketing) | 統計センター SSDSE-A(市区町村) | 回帰 | 3 行の見出し、人口あたりの目的値、答えを含む数の列を除く |
-| メッセージの振り分けとスパム判定 | UCI SMS Spam Collection | 分類 | テキストの列、重複したメッセージ |
+| [メッセージの振り分けとスパム判定](/ja/guide/practical/inquiry-classification) | UCI SMS Spam Collection | 分類 | テキストの列、タブ区切りファイルの引用符、繰り返し出てくるメッセージ |
 
 Claude や Codex などの AI ツールから、同じ Fione で学習や予測をさせるには、[MCP で AI ツールから AutoML を一通り実行する](/ja/guide/mcp) をご覧ください。

@@ -128,6 +128,6 @@ From simple to advanced:
 | [Appliance energy (advanced)](/guide/practical/energy-consumption) | UCI Appliances Energy Prediction | Regression | Validation in time order; random columns |
 | [Property price](/guide/practical/real-estate-price) | MLIT 不動産情報ライブラリ, transaction prices | Regression | A Japanese Shift_JIS CSV; one extreme price; the price learned as a logarithm |
 | [Area marketing](/guide/practical/area-marketing) | NSTAC SSDSE-A (municipalities) | Regression | A header of three rows; a per-person target; leaving out counts that include the answer |
-| Message routing and spam | UCI SMS Spam Collection | Classification | A text column; duplicate messages |
+| [Message routing and spam](/guide/practical/inquiry-classification) | UCI SMS Spam Collection | Classification | A text column; quotation marks in a TAB-separated file; repeated messages |
 
 To let AI tools such as Claude and Codex train and predict with the same Fione, see [Run the AutoML loop from an AI tool with MCP](/guide/mcp).
