@@ -162,6 +162,16 @@ def _fraud_detection(data: Path) -> Path:
     return data / "train.csv"
 
 
+def _energy_consumption(data: Path) -> Path:
+    """As the page's ``grep`` commands on ``energydata_complete.csv``: the readings from 20 May
+    2016 on go to ``new-readings.csv`` (with the header), the others to ``train.csv``."""
+    lines = (data / "energydata_complete.csv").read_bytes().splitlines(keepends=True)
+    late = [line for line in lines if line.startswith(b'"2016-05-2')]
+    (data / "new-readings.csv").write_bytes(b"".join(lines[:1] + late))
+    (data / "train.csv").write_bytes(b"".join(x for x in lines if not x.startswith(b'"2016-05-2')))
+    return data / "train.csv"
+
+
 # One entry per use-case page, added by the task that writes the page.
 CASES: dict[str, Case] = {
     "ecommerce-purchase": Case(
@@ -205,6 +215,14 @@ CASES: dict[str, Case] = {
         exclude=("casual", "registered"),  # Fione unchecks instant itself
         minutes=10,
         row_order="dteday",
+        shots=("settings", "summary"),
+    ),
+    "energy-consumption": Case(
+        prepare=_energy_consumption,
+        target="Appliances",
+        task="regression",
+        minutes=10,
+        row_order="date",
         shots=("settings", "summary"),
     ),
 }

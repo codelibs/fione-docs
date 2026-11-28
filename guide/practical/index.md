@@ -125,7 +125,7 @@ From simple to advanced:
 | [Equipment failure](/guide/practical/predictive-maintenance) | UCI AI4I 2020 Predictive Maintenance | Classification | Columns that give the answer away; rare failures |
 | [Card fraud](/guide/practical/fraud-detection) | ULB Credit Card Fraud | Classification | Very rare positives; choosing the threshold by cost |
 | [Rental demand](/guide/practical/bike-demand) | UCI Bike Sharing | Regression | Rows in time order; columns that add up to the answer |
-| Appliance energy (advanced) | UCI Appliances Energy Prediction | Regression | Validation in time order; random columns |
+| [Appliance energy (advanced)](/guide/practical/energy-consumption) | UCI Appliances Energy Prediction | Regression | Validation in time order; random columns |
 | Property price | MLIT 不動産情報ライブラリ, transaction prices | Regression | A Japanese CSV; columns derived from the price |
 | Area marketing | NSTAC SSDSE-A (municipalities) | Regression | A header of several rows; a per-person target |
 | Message routing and spam | UCI SMS Spam Collection | Classification | A text column; duplicate messages |
