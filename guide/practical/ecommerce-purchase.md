@@ -63,7 +63,7 @@ Administrative,Administrative_Duration,Informational,Informational_Duration,Prod
 3,100.5,0,0,95,1453.640882,0.002105263,0.012761333,0,0,Dec,2,2,3,2,New_Visitor,FALSE,FALSE
 ```
 
-`PageValues` is worth a look before training, because it is close to the answer. It is above 0 in 81% of the sessions that bought and in 11% of the others. UCI describes it as a Google Analytics measure of the pages the visitor viewed. It is not the `Revenue` column itself, so we keep it as an input. Whether your own site knows this value while a visit is still going on, when the store would act, is for you to check before you rely on it. [Read the results](#read-the-results) shows how much the model leans on it.
+`PageValues` is worth a look before training, because it is close to the answer. It is above 0 in 81% of the sessions that bought and in 11% of the others. Whether to keep a column like this depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? UCI defines Page Value as "the average value for a web page that a user visited before completing an e-commerce transaction": a figure for each page, worked out from the purchases that followed visits to it. We keep it, because a figure per page can be looked up for the pages a visitor has already viewed while the visit is going on. Before you do the same, check two things on your site: that it can give, during a visit, the page value of each page viewed so far, and that this value comes from earlier visits, not from the visit you are predicting. If it cannot, leave `PageValues` out and expect results like our second run in [Read the results](#read-the-results).
 
 ## Prepare the CSV
 
@@ -97,7 +97,7 @@ When training ends, the page moves on to the **Prediction summary**.
 In our run:
 
 - **Rating**: 2 out of 5. "On rows it did not learn from, the model was right about 90% of the time. Always guessing the most common answer would be right 85% of the time."
-- **About this model**: a blend of 7 models, 180 models tried, training time 6:16, stopped because the maximum run time was reached.
+- **About this model**: a blend of 7 models, 180 models tried, training time 6:16.
 - **Most useful inputs**: `PageValues` 46%, `Month` 15%, `ExitRates` 6%, `ProductRelated_Duration` 4%, `ProductRelated` 4%.
 
 Why only 2 stars? The rating measures how far the model gets from "always guess no" (right 85% of the time here, because 85% of the visits do not buy) towards a perfect score. Unrounded, the model's **Accuracy** (on the **Metrics** tab, below) is 0.904 and always guessing no is right for 84.5% of the training rows, so the model covers (0.904 − 0.845) / (1 − 0.845) ≈ 0.38 of that distance. That is between 0.2 and 0.4, which gives 2 stars (**How is the rating calculated?** on the summary gives the formula and the bands). With a rare answer, the share of right answers says little. What a store needs is whether the model puts the visits that buy at the top, and how often it is right when it says "will buy".
@@ -110,7 +110,7 @@ Press **Open advanced details** and open the **Metrics** tab. It shows the figur
 
 The `True`/`False` answer is the more likely of the two (the model's **Choosing the predicted class** setting is **Most likely class**). A store does not have to use that cut-off. It can rank visits by the probability and act on the top of the list, or pick its own cut-off: lower to reach more buyers at the cost of more offers to visits that would not buy, higher to make fewer, surer offers.
 
-**Most useful inputs** says what the model relies on. Whether the visitor has viewed pages with a page value (`PageValues`) counts for almost half, then the month (`Month`), then how the visitor moves through the pages (`ExitRates`, time and number of product pages). To see how much the model depends on `PageValues`, we trained a second model in the same way without it: it got 1 out of 5, right about 85% of the time, no better than always guessing "no", with an **AUC** of 0.79 and a **Top-10% lift** of 3.0. Most of what this model can tell comes from `PageValues`, which is why it matters whether your site has that value during a visit.
+**Most useful inputs** says what the model relies on. The page value of the pages viewed (`PageValues`) counts for almost half, then the month (`Month`), then how the visitor moves through the pages (`ExitRates`, time and number of product pages). To see how much the model depends on `PageValues`, we trained a second model in the same way without it: it got 1 out of 5. Its accuracy, about 85%, equals that of always guessing "no", but it still ranks visits: the 10% it rated most likely to buy bought about 3 times as often as the average visit (**AUC** 0.79, **Top-10% lift** 3.0). With `PageValues` the same figures were 0.94 and 5.1, so much of what the model can tell comes from that column.
 
 ## Make predictions
 
@@ -166,8 +166,8 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 `class_probabilities` follow the classes of `Revenue` in `domains`, `false` then `true`, so the second number is the probability of a purchase: 0.057 and 0.61, the same as `p_True` for these rows under **Make predictions**. A store's site would send the visit's values so far and act on that number.
 
-Send `Weekend` as JSON `true` or `false`. In our run, the text `"FALSE"` or `"TRUE"` was not read as either value: both gave the same probability for row 1 (0.067), different from that of `false` (0.057) and `true` (0.061).
+Send `Weekend` as JSON `true` or `false`. In our run, the text `"FALSE"` or `"TRUE"` was not read as either value: both gave the same probability for row 1 (0.067), different from that of `false` (0.057) and `true` (0.061). The string `"False"` gave the same result as `false`, but JSON booleans are the safe choice.
 
 ## From an AI tool
 
-AI tools such as Claude and Codex can do the same through Fione's MCP endpoint: upload the CSV, train, read the results and predict. For a few visits, the `predict` tool takes rows like the two above and returns `predict`, `p_False` and `p_True` for each. Called directly over MCP for model 7 of our project, it returned the same probabilities as the API above (0.057 and 0.61). How to connect a client and what to ask is in [Run the AutoML loop from an AI tool with MCP](/guide/mcp), and the `predict` tool in [Predicting new rows](/guide/mcp#predicting-new-rows).
+AI tools such as Claude and Codex can do the same through Fione's MCP endpoint: upload the CSV, train, read the results and predict. For a few visits, the `predict` tool takes rows like the two above and returns `predict`, `p_False` and `p_True` for each. Called directly over MCP for the model trained above, it returned the same probabilities as the API above (0.057 and 0.61). How to connect a client and what to ask is in [Run the AutoML loop from an AI tool with MCP](/guide/mcp), and the `predict` tool in [Predicting new rows](/guide/mcp#predicting-new-rows).
