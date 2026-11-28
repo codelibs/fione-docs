@@ -17,6 +17,8 @@ In the data used here, the appliances of the house used between 10 and 1,080 Wh 
 - notice periods when use is far above what the conditions in the house suggest;
 - compare what a model expects with what the meter later shows.
 
+The model trained here uses readings of the same 10 minutes, which serves the second and third; for the first, a forecast can only use what is known ahead, which [a third run](#a-model-on-what-is-known-ahead) tests.
+
 The model answers one question per 10 minutes: how many Wh will the appliances use? It returns a number, such as 76 Wh for midnight on a Friday in May.
 
 ## Get the data
@@ -65,7 +67,7 @@ Before training, look at three things.
 
 First, `rv1` and `rv2`. The UCI page says: "Two random variables have been included in the data set for testing the regression models and to filter out non predictive attributes (parameters)." They are random numbers between 0 and 50, unrelated to the house. They are not two different columns, though: in every row of the file, `rv2` holds the same value as `rv1`. The authors' R script in the repository shows how they were made: each was drawn with `runif` between 0 and 50, after `set.seed(1)` both times, which gives the same numbers. Keep both checked: they are the test this guide uses in [Read the results](#read-the-results).
 
-Second, when each value is known. Whether to keep a column depends on two things: is the value known at the moment you predict, and is it computed from the outcome? None of the columns is computed from `Appliances`, and Fione flags none of them. But `lights` and the room readings are measured over the same 10 minutes as the answer, so a model that uses them estimates the use of a period from the conditions of that same period: it does not forecast. The weather columns also describe the period itself; for a forecast you would only have a weather forecast. Some room readings may also move because of the appliances themselves (cooking may raise the kitchen's humidity, `RH_1`); that is our reading, not something the sources say. This guide keeps every column, as the dataset's authors did, and then compares it with a model that only uses what can be known ahead: the time and the weather.
+Second, when each value is known. Whether to keep a column depends on two things: is the value known at the moment you predict, and is it computed from the outcome? The sources describe the other columns as separate measurements (a meter, the room sensors, the weather station), not as values computed from `Appliances`, and Fione flags none of them. But `lights` and the room readings are measured over the same 10 minutes as the answer, so a model that uses them estimates the use of a period from the conditions of that same period: it does not forecast. The weather columns also describe the period itself; for a forecast you would only have a weather forecast. Some room readings may also move because of the appliances themselves (cooking may raise the kitchen's humidity, `RH_1`); that is our reading, not something the sources say. This guide keeps every column, and then compares it with a model that only uses what can be known ahead: the time and the weather.
 
 Third, the order in time. As in the [bike rental guide](/guide/practical/bike-demand#the-data), the model will predict readings later than the ones it learns from, and this guide tells Fione to check each model on later readings. With readings every 10 minutes it matters even more: a reading checked at random sits between the readings 10 minutes before and after it, which it learned from and which are nearly the same.
 
@@ -95,7 +97,7 @@ As for the bike rentals, **Order of the rows in time** is on **Training settings
 3. Choose **Detailed** under **View** in the account menu (your name, top right), then follow **Advanced settings: every training parameter** on **Data analysis**. **Training settings** opens.
 4. Under **Column to predict**, choose `Appliances`. Fione says "The values to predict are 0 or more and skewed. If your score is a relative error (such as RMSLE), set "Learning the target" to Logarithm."
 5. Under **Prediction type**, choose **Regression**.
-6. Under **Which columns should the model learn from?**, Fione has checked all 28 other columns and flagged none. It reads `date` as **Date**, `lights` as **Category** (it holds only 8 different values, `0` to `70` in steps of 10) and the others as **Number**. Leave them all checked, `rv1` and `rv2` included.
+6. Under **Which columns should the model learn from?**, Fione has checked all 28 other columns and flagged none. It reads `date` as **Date**, `lights` as **Category** and the others as **Number**; in the file, `lights` holds only 8 different values, `0` to `70` in steps of 10. Leave them all checked, `rv1` and `rv2` included.
 7. Under **Maximum run time (minutes)**, enter `10`. Fione starts at 3, its recommendation for this size of data.
 8. Under **Order of the rows in time**, choose `date`.
 9. Keep **Learning the target** at **As it is**: we judge the model by its error in Wh.
@@ -109,7 +111,7 @@ As for the bike rentals, **Order of the rows in time** is on **Training settings
 
 > 'date', the column that orders the rows in time, is not read as a number (or as the year and the seconds of a date): the rows to predict are later than all the rows the model learns from, so it would read their values as the latest period it knows. The inputs 'RH_6', 'T7', 'T9' move with it and carry the level over time
 
-So the 129 days were cut into 6 parts of 22 days, and each later part was predicted by models that learned only from the parts before it. The model does not use the running date; it reads the calendar and the clock in `date` (in Fione's code, the month, the day, the day of the week and of the year, the week and the hour; not the minutes).
+So the 129 days were cut, in date order, into 6 parts of 3,103 readings (about 22 days each), and each later part was predicted by models that learned only from the parts before it. The model does not use the running date; it reads the calendar and the clock in `date` (in Fione's code, the month, the day, the day of the week and of the year, the week and the hour; not the minutes: in our run, the same reading dated 0:00, 0:10 and 0:50 gave the same prediction).
 
 ## Read the results
 
@@ -122,7 +124,7 @@ In our run:
 - **About this model**: a blend of 4 models, 196 models tried, training time 5:46.
 - **Most useful inputs**: `RH_1` 13%, `T3` 12%, `RH_2` 10%, `date` 9%, `lights` 7%.
 
-The rating is 1 − 88.4 / 102 ≈ 0.13, below the 0.2 of a second star (the bike guide explains the formula). The guide shows the same text for every rating below 0.2: this model does beat always guessing the average, but takes away only about 13% of its error. Press **Open advanced details** and open the **Metrics** tab, measured here "From the cross-validation predictions of 15,515 training rows." (all but the first part):
+The rating is 1 − 88.4 / 102 ≈ 0.13, below the 0.2 of a second star (the bike guide explains the formula). The guide's text is the one Fione shows for every 1-star model (in Fione's code, it is chosen by the number of stars): this model does beat always guessing the average, but takes away only about 13% of its error. Press **Open advanced details** and open the **Metrics** tab, measured here "From the cross-validation predictions of 15,515 training rows." (all but the first part):
 
 - **RMSE** 88.4 Wh: the typical error, which large misses weigh heavily.
 - **MAE** 51.2 Wh: on average, the prediction for 10 minutes was about 51 Wh off.
@@ -141,7 +143,7 @@ What this tells you:
 
 - A column of pure noise still gets a share above 0: on the rows it learns from, a model can find some pattern even in random numbers. Here it was under half a percent.
 - The inputs just above the random columns are not shown to be better than noise. Here `Visibility` came 26th, with 0.59% (0.25% in the training's measure), close to the random columns. That does not prove visibility is useless, but this run does not show that it helps.
-- The two random columns are identical, yet they got different shares. A share is not a precise measurement: two copies of one column split its effect between them in no fixed way.
+- The two random columns are identical, yet they got different shares. A share is not a precise measurement; we read the difference as two copies of one column splitting its effect between them in no fixed way.
 - The order can change with how the model is checked. In the comparison run below, whose check shuffles the readings, `rv1` came 26th of 28 in the share of the effect (1.3%), above `Visibility` (1.1%), and 25th in the training's measure (1.8%), above `T9` and `Visibility`; `rv2` stayed last.
 
 So before acting on an input's place in the list, for example to add or remove a sensor, compare it with a column you know is noise. If your data has none, you can add one yourself, as the authors did.
@@ -154,7 +156,7 @@ On the readings of 20 to 27 May, which neither model learned from, the shuffled 
 
 ### A model on what is known ahead
 
-To see what the readings of the house add, we trained a third model like the first (order in time, 10 minutes), but with only `date`, the six weather-station columns, `rv1` and `rv2` checked: what a forecast could know in advance, if the weather were forecast. It got 1 out of 5: "typically off by about 89.5" (**MAE** 51.4), against 88.4 with every column. Its most useful inputs were `date` 66%, `Press_mm_hg` 7%, `Windspeed` 6%, `T_out` 5% and `Tdewpoint` 4%; `rv1` and `rv2` came 8th and 9th of 9. On 20 to 27 May it was off by 100 Wh typically and 51 on average, about the same as the model with every column (104 and 55). In our run, then, the 19 columns measured in the house (`lights` and the rooms) hardly helped: the time and the weather gave about as good a prediction. This model used the recorded weather, not a forecast; with a forecast it is likely to do less well, by as much as the forecast is off.
+To see what the readings of the house add, we trained a third model like the first (order in time, 10 minutes), but with only `date`, the six weather-station columns, `rv1` and `rv2` checked: what a forecast could know in advance, if the weather were forecast. It got 1 out of 5: "typically off by about 89.5" (**MAE** 51.4), against 88.4 with every column. Its most useful inputs were `date` 66%, `Press_mm_hg` 7%, `Windspeed` 6%, `T_out` 5% and `Tdewpoint` 4%; `rv1` and `rv2` came 8th and 9th of 9. Without the room columns that had moved with the date, its job gave no notice about `date` this time; in Fione's code, `date` is then also read as its year and its seconds, which are part of that 66%. On 20 to 27 May it was off by 100 Wh typically and 51 on average, about the same as the model with every column (104 and 55). In our run, then, the 19 columns measured in the house (`lights` and the rooms) hardly helped: the time and the weather gave about as good a prediction. This model used the recorded weather, not a forecast; with a forecast it is likely to do less well, by as much as the forecast is off.
 
 ## Make predictions
 
@@ -218,7 +220,7 @@ The served model gives no warning for a value outside what it learned from, and 
 
 - `rv1` and `rv2` at 100 gave 72.7 instead of 76.5: a random column moved the prediction by about 4 Wh. Send numbers between 0 and 50, as in the training data.
 - `T_out` at 40 °C gave 59.8, and at −30 °C 91.2.
-- `lights` at 80 gave 101.5, and at 5, a value it never saw, 86.5.
+- `lights` at 80 or at 5, values it never saw, gave 101.5 and 86.5.
 - The same reading dated in December 2016, a month it never saw, gave 59.6.
 
 Before you rely on a prediction, check that each input lies in the range of the training data.
