@@ -1,6 +1,6 @@
 ---
 title: "Practical guide: estimate condominium prices in Tokyo"
-description: "Train a Fione model on MLIT's Japanese transaction price data that estimates the price of a used condominium in Tokyo, and check it on a later quarter's sales."
+description: "Train a Fione model on MLIT's Japanese transaction price data to estimate used condominium prices in Tokyo, and check it on a later quarter's sales."
 ---
 
 # Estimate condominium prices in Tokyo
@@ -35,7 +35,7 @@ The terms ask for this credit when you use the content, and, when you edit or pr
 
 The first line reads "Source: MLIT, Real Estate Information Library"; the second, "Created by CodeLibs, Inc. from MLIT's 'transaction price information'". What we changed: we left out one sale (see [The data](#the-data)) and set the sales of the fourth quarter of 2025 aside to try predictions on (see [Prepare the CSV](#prepare-the-csv)); no value was changed. The rows, figures and predictions on this page come from that processed data, not from MLIT. The site also offers contract price information (成約価格情報) from another source; this guide does not use it.
 
-The download is not a fixed link: you choose what you want on a search page and press a button. On the site's top page, under 「不動産価格の情報をご覧になりたい方へ」 (for property price information), press 「データの検索・ダウンロード」 (search and download data). On the page that opens, 「不動産価格（取引価格・成約価格）情報の検索・ダウンロード」, set the search conditions (検索条件設定):
+The download is not a fixed link: you choose what you want on a search page and press a button. On the site's top page, under 「不動産価格の情報をご覧になりたい方へ」 (for property price information), press 「データの検索・ダウンロード」 (search and download data). On the page that opens, 「不動産価格（取引価格・成約価格）情報の検索・ダウンロード」, set the search conditions (検索条件設定). We used the Japanese version of the site; the labels below are its own:
 
 1. 地域 (area): keep 「住所からの場合」 (by address), choose 「東京都」 (Tokyo) as the prefecture and leave 「市区町村」 (municipality) and 「地区」 (district) as they are, for all of Tokyo.
 2. 価格情報区分 (kind of price information): keep 「不動産取引価格情報」 checked and uncheck 「成約価格情報」, which is checked at first.
@@ -93,13 +93,13 @@ Three rows: the first two of the file, both in Chiyoda ward, and a three-bedroom
 
 Before training, look at four things.
 
-First, columns computed from the price. Whether to keep a column depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? A download of all kinds of property (「すべて」) also has `坪単価` (price per tsubo) and `取引価格（㎡単価）` (price per ㎡), which the site describes as the total price divided by the land area: they are the answer in another form, and would have to be left out. The file of 中古マンション等 has neither, and none of its 21 columns is computed from the price.
+First, columns computed from the price. Whether to keep a column depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? A download of all kinds of property (「すべて」) also has `坪単価` (price per tsubo) and `取引価格（㎡単価）` (price per ㎡), which the site describes as the total price divided by the land area: they are the answer in another form, and would have to be left out. The file of 中古マンション等 has neither, and none of its 21 columns is computed from the price. Two columns still need the first check, because they describe the sale itself: `今後の利用目的` (the use planned after the sale) and `取引の事情等` (circumstances such as an auction). If you price a unit before it is sold, you may not know them; then uncheck them. In our run they mattered little to the model (0.36% and 0.35% on the **Importance** tab), but a value still moves the estimate: for the Ariake unit, `調停・競売等` gave 110,088,374 yen instead of 133,532,738, and `その他` (other) as the planned use 120,706,335.
 
 Second, one extreme sale. One unit in Jingumae, Shibuya ward, sold in the second quarter for 16,000,000,000 yen: 160 ㎡, so 100,000,000 yen per ㎡, more than four times the next highest (about 23,000,000 yen per ㎡). The site corrects nothing but rounding, so we cannot tell whether it is a real price. This one row holds most of the spread of the prices: the standard deviation of the first three quarters is 158,371,784 yen with it and 72,011,334 yen without it. Fione's rating compares the model's error with that spread, and squares each error, so this row alone would decide it (see [Read the results](#read-the-results)). We leave it out: the command in [Prepare the CSV](#prepare-the-csv) drops sales above 50,000,000 yen per ㎡, which in this file is that one row.
 
 Third, the quarter of the sale. `取引時期` is known when you price a unit, but this guide trains on the first three quarters and predicts the fourth, so every row to predict would carry a value the model has never seen. Uncheck it. The model then gives prices at the level of the quarters it learned from, and in this file the prices per ㎡ rose through the year (the median per ㎡ went from about 1,040,000 yen in the first quarter to 1,100,000 yen in the fourth).
 
-Fourth, text in number columns. `建築年` holds `2003年` and `戦前`, and `最寄駅：距離（分）` mixes minutes with ranges such as `30分～60分`, so Fione reads both as **Category**. We tried turning them into numbers (the year alone, and the first minute of each range) and trained the same way: the cross-validation error was about the same (**MAE** 9,010,004 against 9,128,781 yen for the file as it is). For `建築年` the training job's notices say why: "derived features: text shape of 建築年, target rates of text values". In Fione's code, the text shape of a column includes the first number in its text, here the year. So the file stays as it is.
+Fourth, text in number columns. `建築年` holds `2003年` and `戦前`, and `最寄駅：距離（分）` mixes minutes with ranges such as `30分～60分`, so Fione reads both as **Category**. We tried turning them into numbers (the year alone, and the first minute of each range) and trained the same way: the cross-validation error was about the same (**MAE** 9,010,004 yen, against 9,128,781 for the file as it is in a run with the same settings). For `建築年` we read the reason in the training job's notices, "derived features: text shape of 建築年, target rates of text values": in Fione's code, the text shape of a column includes the first number in its text, here the year. So the file stays as it is.
 
 ## Prepare the CSV
 
@@ -147,7 +147,7 @@ wc -l train.csv new-sales.csv
 
 ![Training settings for train.csv, with 取引価格（総額） to predict, Regression, 種類, 価格情報区分, 都道府県名 and 取引時期 unchecked, a maximum run time of 10 minutes and Logarithm (log1p) for Learning the target](./img/real-estate-price-settings.png)
 
-Under **Learning the target**: ""Logarithm" learns log(1 + value) of the column to predict and gives predictions in its own units again." The predictions, the rating and the **Metrics** tab are all in yen. In our run, the training job's page (**Training job** on the **Overview** tab of **Open advanced details**, then **See details**) also noted that the rows of one municipality are together in the file:
+Under **Learning the target**: ""Logarithm" learns log(1 + value) of the column to predict and gives predictions in its own units again." The predictions, the rating and the **Metrics** tab are all in yen. The training job notes that the models are still ranked by their error in yen: "the models learn the target as log1p, but sort_metric 'rmse' ranks them in the target's own units". In our run, the training job's page (**Training job** on the **Overview** tab of **Open advanced details**, then **See details**) also noted that the rows of one municipality are together in the file:
 
 > '市区町村コード' never decreases down the rows and each of its 50 values covers about 256 rows, so the rows may be sorted by time, or the rows of one value may belong together. The validation shuffles the rows: if the model will predict rows from later times or other groups, the score is probably much better than it will be; name that column as time_column, or as cv_group_column if the rows of one value belong together
 
@@ -180,7 +180,7 @@ For pricing, the median error and MAPE are the figures to use: they say how far 
 
 Two more runs show what the choices above change. Each used the same inputs and run time:
 
-- With the extreme sale: trained on the first three quarters with the 16,000,000,000 yen sale kept, the model got 1 out of 5: "typically off by about 137,729,236. Always guessing the average would be off by about 158,371,784.", with the guide "This model could not beat a simple guess yet." Its other figures barely moved (**MAE** 10,303,513 yen, **Median absolute error** 4,037,262 yen, **MAPE** 0.173), and on the fourth quarter it did as well as the model above (see [Make predictions](#make-predictions)). The one sale it could not predict made the typical error and the spread, and so the rating, while the model itself was about the same.
+- With the extreme sale: trained on the first three quarters with the 16,000,000,000 yen sale kept, the model got 1 out of 5: "typically off by about 137,729,236. Always guessing the average would be off by about 158,371,784.", with the guide "This model could not beat a simple guess yet." Its other figures barely moved (**MAE** 10,303,513 yen, **Median absolute error** 4,037,262 yen, **MAPE** 0.173), and on the fourth quarter it did as well as the model above (see [Make predictions](#make-predictions)). Its **Residuals** show one row predicted about 15,000,000,000 yen too low, the last bin; by our arithmetic, that one error alone makes an RMSE of about 130,000,000 yen over the 12,777 rows. So the one sale made both the typical error and the spread, and so the rating, while the model itself was about the same.
 - With **Learning the target** at **As it is**: without the logarithm, the model also got 3 out of 5 ("typically off by about 33,942,688"), but its typical unit was further off: **MAE** 11,048,665 yen, **Median absolute error** 5,320,185 yen and **MAPE** 0.244, against 9,094,841, 3,985,177 and 0.173 above.
 
 ## Make predictions
@@ -211,9 +211,9 @@ Over the 4,138 sales, which the model never learned from:
 
 The model trained with the extreme sale gave almost the same results on these sales (half within 11.9%, MAE 10,303,389 yen), and the one trained on the price **As it is** did worse (half within 13.4%, 67% within 20%, MAE 11,659,668 yen).
 
-The model works from the description in the file only. It does not know the floor, the view, the state of the unit or why it was sold, and the file does not give them: row 4 above, a 30 ㎡ unit of 1977 in Ichibancho, sold for about 65% more than the estimate. Use the estimate as a starting point for a price, not as a valuation.
+The model works from the description in the file only. It does not know the floor, the view or the direction the unit faces, or what a renovation covered, and the file does not give them: row 4 above, a 30 ㎡ unit of 1977 in Ichibancho, sold for about 65% more than the estimate. Use the estimate as a starting point for a price, not as a valuation.
 
-Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each estimate most, in yen. For row 1 (a 20 ㎡ unit in Iidabashi) it starts from an average prediction of 39,464,394 yen; the floor area (`面積（㎡）`, value 20) lowers it by 23,694,133, the municipality (`市区町村名`, value `千代田区`) raises it by 6,331,285, its code (`市区町村コード`, value 13101) by 5,389,505, the floor plan (`間取り`, value `１Ｋ`) lowers it by 3,315,492 and the renovation (`改装`, value `改装済み`) raises it by 2,976,178; the other 11 columns together raise it by 3,686,681, ending at 30,838,418. The sale price was 24,000,000 yen.
+Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each estimate most, in yen. For row 1 (a 20 ㎡ unit in Iidabashi) it starts from an average prediction of 39,464,394 yen; the floor area (`面積（㎡）`, value 20) lowers it by 23,694,133, the municipality (`市区町村名`, value `千代田区`) raises it by 6,331,285, its code (`市区町村コード`, value 13101) by 5,389,505, the floor plan (`間取り`, value `１Ｋ`) lowers it by 3,315,492 and the renovation (`改装`, value `改装済み`) raises it by 2,976,178; the other 11 columns together raise it by 3,686,681, ending at 30,838,418 (the downloaded file gives 30,838,422; the explanation is rounded). The sale price was 24,000,000 yen.
 
 ## Serve it as an API
 
