@@ -67,6 +67,9 @@ class Case:
     target_transform: str | None = None  # "Learning the target" (Training settings): "log1p"
     # pages to capture: analyze, settings (Training settings), progress, summary
     shots: tuple[str, ...] = ("analyze", "summary")
+    # parts of a long analyze page to save instead of the whole page: (name, first input column,
+    # last input column); None as the first is the top of the page, as the last the Run button
+    clips: tuple[tuple[str, str | None, str | None], ...] = ()
 
 
 def _ecommerce(data: Path) -> Path:
@@ -288,6 +291,11 @@ CASES: dict[str, Case] = {
             "市区町村",
         ),  # Fione unchecks 地域コード and four finance columns itself
         minutes=10,
+        clips=(  # the page lists 129 columns: the target, the unchecked rows, the type and run time
+            ("analyze-target", None, "市区町村"),
+            ("analyze-counts", "事業所数（民営）", "土木費（市町村財政）"),
+            ("analyze-run", "飲食店数", None),
+        ),
     ),
 }
 
@@ -407,6 +415,30 @@ def shoot(page: Page, name: str, lang: str) -> Path:
     return path
 
 
+def shoot_clip(page: Page, name: str, lang: str, first: str | None, last: str | None) -> Path:
+    """Save the part of the analyze page from the row of input column ``first`` to the row of
+    ``last`` as ``<name>.png`` next to the page of ``lang``."""
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(400)
+
+    def box(column: str | None, default: str) -> dict:
+        if column is None:
+            return page.locator(default).bounding_box()
+        row = page.locator("form[data-run-form] li.column-list__item").filter(
+            has=page.locator(f'input[name=inputs][value="{column}"]')
+        )
+        return row.bounding_box()
+
+    top = 0 if first is None else box(first, "")["y"] - 8
+    end = box(last, "#run-button")
+    bottom = end["y"] + end["height"] + (24 if last is None else 8)
+    IMG[lang].mkdir(parents=True, exist_ok=True)
+    path = IMG[lang] / f"{name}.png"
+    clip = {"x": 0, "y": top, "width": VIEWPORT["width"], "height": bottom - top}
+    page.screenshot(path=str(path), full_page=True, clip=clip)
+    return path
+
+
 def wait_explained(page: Page, lang: str, minutes: int = 10) -> None:
     """Reload the **Prediction summary** until its **Most useful inputs** has the caption of an
     explained model, as a reader sees it once the explanation after training has finished."""
@@ -496,7 +528,11 @@ def run_case(slug: str, case: Case, data: Path, out: Path, base: str) -> None:
                 if shot == "summary":  # the summary as a reader sees it, after the explanation
                     wait_explained(page, lang)
                 (out / f"{shot}-{lang}.txt").write_text(page.inner_text("main") + "\n")
-                shoot(page, f"{slug}-{shot}", lang)
+                if shot == "analyze" and case.clips:
+                    for name, first, last in case.clips:
+                        shoot_clip(page, f"{slug}-{name}", lang, first, last)
+                else:
+                    shoot(page, f"{slug}-{shot}", lang)
             ctx.close()
         browser.close()
     print(f"done: {base}{summary}")

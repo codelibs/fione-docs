@@ -17,7 +17,7 @@ In the data used here, Japan's municipalities have from 0 to 454 restaurants per
 - list areas that have more than their profile suggests, where competition may be stronger;
 - estimate the usual number for an area whose count it does not have, such as a new district described by the same statistics.
 
-Every municipality in the file already has its count, so the model is used for the gap: the actual number against the estimate for an area of that profile. The model answers one question per municipality: how many restaurants per 10,000 people would an area like this have? It returns a number, such as 40.8 for Iwamizawa city in Hokkaido, which has 36.1.
+Every municipality in the file already has its count, so the model is used for the gap: the actual number against the estimate for an area of that profile. The model answers one question per municipality: how many restaurants per 10,000 people would an area like this have? It returns a number, such as 40.8 for Iwamizawa city in Hokkaido, which has 36.1. This guide looks at the gap on municipalities the model did not learn from (see [Make predictions](#make-predictions)); we did not test estimates for the rows it learned from, which may sit closer to their actual values.
 
 ## Get the data
 
@@ -26,9 +26,9 @@ The data is SSDSE-A (SSDSE-市区町村), one of the Standardized Statistical Da
 - Page: [SSDSE（教育用標準データセット）のページ](https://www.nstac.go.jp/use/literacy/ssdse/) (the SSDSE page, in Japanese)
 - Publisher: National Statistics Center (独立行政法人統計センター)
 - Source of the figures, as the page and the file's guide (解説) give it: the Statistics Bureau of Japan's 「統計でみる都道府県・市区町村のすがた（社会・人口統計体系）」 (System of Social and Demographic Statistics); each column comes from an official survey, such as the population census or the economic census
-- Terms: the page says that the use of its content follows NSTAC's site policy (「当サイトのご利用にあたって」, `https://www.nstac.go.jp/info/site-policy/`). The policy lets anyone copy, adapt and use the content, commercial use included; it follows the Government of Japan Standard Terms of Use (version 2.0) and is compatible with [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The policy notes that some content may carry third parties' rights.
+- Terms: the page says that the use of its content follows NSTAC's site policy (「当サイトのご利用にあたって」, `https://www.nstac.go.jp/info/site-policy/`). Except for content to which other rules apply, the policy lets anyone copy, adapt and use the content, commercial use included; it follows the Government of Japan Standard Terms of Use (version 2.0) and is compatible with [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The policy notes that some content may carry third parties' rights.
 
-The SSDSE page asks for a source credit and gives an example for SSDSE-A; our first line below follows it, with the page's address. The site policy asks, when you edit or process the content, for a note that you did so, separate from the credit, and that the result is not presented as if NSTAC made it. We wrote that note in the form of the site policy's example:
+The SSDSE page asks for a source credit and gives an example for SSDSE-A; our first line below follows it, with the page's address. The site policy asks, when you edit or process the content, for a note that you did so, separate from the credit, and prohibits presenting the result as if NSTAC made it. We wrote that note in the form of the site policy's example:
 
 > 出典：独立行政法人 統計センター SSDSE-市区町村（<https://www.nstac.go.jp/use/literacy/ssdse/>）
 >
@@ -86,6 +86,8 @@ First, columns that hold the answer. Whether to keep a column depends on two thi
 - `事業所数（民営）（宿泊業、飲食サービス業）`, the establishments of accommodations, eating and drinking services, and `事業所数（民営）`, all private establishments: both count the restaurants among others. In this file the restaurants are never more than the first of them, and for half of the municipalities they are 79% of it or more.
 - `従業者数（民営）（宿泊業、飲食サービス業）` and `従業者数（民営）`: the workers of those same establishments, so they include the restaurants' staff.
 
+The line is drawn at the counts of the area's establishments and of the jobs in them, which include the restaurants themselves. The census columns `就業者数` (employed people) and `第3次産業就業者数` (workers in services) stay: according to the definitions of these statistics on e-Stat, the census counts workers where they live, and its services group covers many industries, accommodations, eating and drinking services among them.
+
 Uncheck all five. The model then estimates the restaurants from everything else about the area, which is what the gap is about. In our run, a model that kept the four counts (and left out only `飲食店数`) estimated the restaurants more closely, on the set-aside municipalities too (see [Read the results](#read-the-results)), and its list of gaps was a different one: it put Kawasaki city at about 1,046 restaurants more than its estimate, where the model without them put it at about 878 fewer. Our reading is that such a model reads the restaurants from the counts that contain them, so its gap no longer compares an area with areas of a like profile.
 
 Second, names and codes. `地域コード` (area code) and `市区町村` (municipality name) differ for almost every row; they name a row, they do not describe it. Fione unchecks the code by itself ("Looks like an ID: every value is different, so it cannot help predict."); uncheck the name. `都道府県` (prefecture, 47 values) is kept: every prefecture is in the data the model learns from.
@@ -130,7 +132,17 @@ wc -l train.csv new-areas.csv
 6. Under **Maximum run time**, choose **10 min**. Fione starts at 3 min; a longer run can try more models.
 7. Press **Run**.
 
-![Data analysis for train.csv: 人口1万人当たり飲食店数 to predict, the columns to learn from with 地域コード, 市区町村, 飲食店数, the counts that include the restaurants and four public finance columns unchecked, Regression and 10 min](./img/area-marketing-analyze.png)
+The page lists all 129 columns. Three parts of it in our run: the column to predict and the first columns, with `地域コード` and `市区町村` unchecked;
+
+![Data analysis for train.csv: 人口1万人当たり飲食店数 to predict, and the first columns of the list with 地域コード and 市区町村 unchecked](./img/area-marketing-analyze-target.png)
+
+the counts of establishments and workers, and the public finance columns, with `事業所数（民営）`, `事業所数（民営）（宿泊業、飲食サービス業）`, `従業者数（民営）`, `従業者数（民営）（宿泊業、飲食サービス業）` and the four **ID-like** columns unchecked;
+
+![The part of the column list from 事業所数（民営） to 土木費（市町村財政）, with the counts that include the restaurants and four public finance columns unchecked](./img/area-marketing-analyze-counts.png)
+
+and the end of the list, with `飲食店数` unchecked, **Regression** and **10 min**:
+
+![The end of the column list with 飲食店数 unchecked, Regression chosen and a maximum run time of 10 min](./img/area-marketing-analyze-run.png)
 
 Fione unchecked four public finance columns, `歳入決算総額（市町村財政）` (revenue), `地方税（市町村財政）` (local taxes), `歳出決算総額（市町村財政）` (expenditure) and `土木費（市町村財政）` (public works), as **ID-like**: "Looks like an ID: every value is different, so it cannot help predict." They are amounts in thousands of yen, not IDs: every value differs because the amounts are large. Our run keeps Fione's choice; a run with them checked again is in [Read the results](#read-the-results).
 
@@ -151,8 +163,8 @@ The figures are restaurants per 10,000 people. The simple guess is the average, 
 
 Press **Open advanced details** and open the **Metrics** tab. Its figures are "Measured on rows the models did not learn from (cross-validation), for the final blend.", here "From the cross-validation predictions of 1,566 training rows." In our run:
 
-- **RMSE** 15.75: "Typical size of the error, in the column's own units." The figure the rating uses.
-- **MAE** 8.81: "Average size of the error, in the column's own units." On average, the estimate was about 9 restaurants per 10,000 people off.
+- **RMSE** 15.75: "Typical size of the error, in the column's own units. Lower is better." The figure the rating uses.
+- **MAE** 8.81: "Average size of the error, in the column's own units. Lower is better." On average, the estimate was about 9 restaurants per 10,000 people off.
 - **Median absolute error** 5.66: for half of the municipalities the estimate was within about 5.7.
 - **R²** 0.65: "Share of the variation explained: 1 is perfect, 0 is no better than the average."
 
@@ -165,7 +177,7 @@ The columns are counts, not rates per person, and the model was not given rates.
 Three more runs show what the choices above change. Each used the same rows and run time:
 
 - With the counts that include the restaurants: with `飲食店数` still unchecked, but `事業所数（民営）`, `事業所数（民営）（宿泊業、飲食サービス業）` and the two worker counts checked, the model also got 3 out of 5, "typically off by about 12.9", with **MAE** 6.67, and `事業所数（民営）（宿泊業、飲食サービス業）` (10%) and `事業所数（民営）` (6%) at the top of its most useful inputs. On the 174 set-aside municipalities it was 5.88 off on average, against 7.55 for the model above (see [Make predictions](#make-predictions)). We read this as the model reading the restaurants from counts that contain them, which is why its gaps are not the ones this guide is after (see the Kawasaki example in [The data](#the-data)).
-- With **Learning the target** at **Logarithm (log1p)** (on **Training settings**): 3 out of 5, "typically off by about 15.9", with **MAE** 8.48 and **Median absolute error** 4.95, against 8.81 and 5.66 above. About the same; it was a little closer on the typical municipality.
+- With **Learning the target** at **Logarithm (log1p)** (on **Training settings**): 3 out of 5, "typically off by about 15.9", with **MAE** 8.48 and **Median absolute error** 4.95, against 8.81 and 5.66 above. On the 174 set-aside municipalities it was 7.18 off on average, 10.58 typically and 4.37 at the median, against 7.55, 11.32 and 4.76 for the model above (see [Make predictions](#make-predictions)). About the same; it was a little closer on every one of these measures.
 - With the four public finance columns checked again: 3 out of 5, "typically off by about 15.8", with **MAE** 9.18 and **Median absolute error** 6.29. About the same as the model above: leaving them unchecked lost nothing in our run.
 
 ## Make predictions
@@ -176,16 +188,16 @@ Predict the 174 municipalities you set aside:
 2. Choose `new-areas.csv` and press **Upload**. Fione says that "new-areas" (174 rows) has every column the model needs, and marks 12 columns as **Not used by the model**: the ones you and Fione unchecked, including `地域コード` and the four public finance columns, and `人口1万人当たり飲食店数`. Keep `人口1万人当たり飲食店数` checked under **Columns in the result**, so that you can compare each estimate with the actual value.
 3. Press **Predict**. **Predictions** shows 174 rows × 130 columns and **Download predict_new-areas.csv**.
 
-`predict` is the estimated number of restaurants per 10,000 people. The file you download is UTF-8, not Shift_JIS like the file you uploaded. Some of the 174 rows in our run; the gap is (estimate − actual) × population ÷ 10,000, the number of restaurants by which the area falls short of its estimate (negative: more restaurants than the estimate):
+`predict` is the estimated number of restaurants per 10,000 people. The file you download is UTF-8, not Shift_JIS like the file you uploaded. Some of the 174 rows in our run, in the order of the file; the gap is the estimate × population ÷ 10,000 − the restaurants, the number of restaurants by which the area falls short of its estimate (negative: more restaurants than the estimate):
 
 | Row | Municipality | Population | Restaurants | Per 10,000 | `predict` | Gap in restaurants |
 |---|---|---|---|---|---|---|
 | 1 | Iwamizawa city, Hokkaido | 79,306 | 286 | 36.06 | 40.79 | 37.5 |
 | 2 | Shibetsu city, Hokkaido | 17,858 | 110 | 61.60 | 48.15 | −24.0 |
-| 69 | Kawasaki city, Kanagawa | 1,538,262 | 4,190 | 27.24 | 32.94 | 877.5 |
-| 83 | Nagano city, Nagano | 372,760 | 1,520 | 40.78 | 52.52 | 437.7 |
-| 147 | Kurume city, Fukuoka | 303,316 | 1,355 | 44.67 | 39.37 | −160.7 |
 | 63 | Shinjuku ward, Tokyo | 349,385 | 4,868 | 139.33 | 131.54 | −272.1 |
+| 69 | Kawasaki city, Kanagawa | 1,538,262 | 4,190 | 27.24 | 32.94 | 877.7 |
+| 83 | Nagano city, Nagano | 372,760 | 1,520 | 40.78 | 52.52 | 437.8 |
+| 147 | Kurume city, Fukuoka | 303,316 | 1,355 | 44.67 | 39.37 | −160.7 |
 
 Over the 174 municipalities, which the model never learned from:
 
@@ -193,7 +205,7 @@ Over the 174 municipalities, which the model never learned from:
 - Of the 173 municipalities with at least one restaurant, half of the estimates were within 15.1% of the actual value, and 65% within 20%.
 - They were furthest off for the smallest municipalities, where one restaurant more or less moves the figure per 10,000 people a lot. Under 10,000 people (44 municipalities), the error was 13.9 on average; from 10,000 to 50,000 (80), 6.0; above 50,000 (50), 4.4.
 
-For a list of places to look at, sort by the gap in restaurants and look at the larger areas: among the 50 municipalities above 50,000 people, the largest shortfalls in our run were Kawasaki city (about 878 restaurants fewer than the estimate), Hiroshima city (774), Nagano city (438) and Hachioji city in Tokyo (304). Per 10,000 people these are 5.7, 6.5, 11.7 and 5.3; the typical error in this size band was 4.4 on average (3.7 at the median), so only Nagano city stands clearly apart from the model's usual error. A shortfall may mean room for more restaurants, or it may have reasons the statistics do not show, such as residents who eat out in a neighbouring city. The list also depends on the model: the model trained with the logarithm put Hiroshima city at about 216 restaurants more than its estimate. Use the gap as a lead for a market study, not as proof of demand.
+For a list of places to look at, sort by the gap in restaurants and look at the larger areas: of the 174 set-aside municipalities, the 50 above 50,000 people had their largest shortfalls in our run in Kawasaki city (about 878 restaurants fewer than the estimate), Hiroshima city (774), Nagano city (438) and Hachioji city in Tokyo (304). Per 10,000 people these are 5.7, 6.4, 11.7 and 5.3; the typical error in this size band was 4.4 on average (3.7 at the median), so only Nagano city stands clearly apart from the model's usual error. A shortfall may mean room for more restaurants, or it may have reasons the statistics do not show, such as residents who eat out in a neighbouring city. The list also depends on the model: the model trained with the logarithm put Hiroshima city at about 216 restaurants more than its estimate. Use the gap as a lead for a market study, not as proof of demand.
 
 Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each estimate most. For row 1 (Iwamizawa city) it starts from an average prediction of 39.7; the workers in farming, forestry and fishing (`第1次産業就業者数`, value 2695) lower it by 19.8, the retail stores (`小売店数`, value 545) raise it by 19.2, the men outside the labour force (`非労働力人口（男）`, value 10443) lower it by 12.9, the establishments of personal services and entertainment (`事業所数（民営）（生活関連サービス業、娯楽業）`, value 288) raise it by 12.6 and the workers in services (`第3次産業就業者数`, value 24329) by 11.1; the other 112 columns together lower it by 9.1, ending at 40.8. Iwamizawa has 36.1.
 
@@ -245,7 +257,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 In our run:
 
-- Every one of the 117 columns has to be in the row: leaving out `保育所等数（基本票）` gave an error for each row ("missing columns: ['保育所等数（基本票）']").
+- Every one of the 117 columns has to be in the row: we left out each of them in turn, and each time both rows gave an error, such as "missing columns: ['保育所等数（基本票）']".
 - Numbers sent as strings (`"79306"`) gave the same values as numbers.
 - `null` for `小売店数` gave 32.9 for Iwamizawa instead of 40.8, with no warning; doubling it (1090) gave 59.0. A prefecture name the model has not seen (`"Hokkaido"` for `北海道`) gave 45.4, also with no warning.
 
