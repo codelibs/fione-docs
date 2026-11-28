@@ -24,13 +24,13 @@ description: UCI の SMS Spam Collection で、メッセージの本文からス
 データは、UCI Machine Learning Repository の SMS Spam Collection です。
 
 - ページ: <https://archive.ics.uci.edu/dataset/228/sms+spam+collection>
-- 作成者: Tiago A. Almeida、José María Gómez Hidalgo(2011 年。名前は `readme` の表記)
+- 作成者: Tiago Agostinho de Almeida、José María Gómez Hidalgo(2011 年。名前は `readme` の表記)
 - DOI: [10.24432/C5CC84](https://doi.org/10.24432/C5CC84)
 - ライセンス: [クリエイティブ・コモンズ 表示 4.0 国際(CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.ja)
 
 帰属表示: Almeida, T. & Hidalgo, J. (2011). SMS Spam Collection [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CC84. 変更点: ファイルを列名の行のある CSV にし、繰り返し出てくるメッセージは 1 つだけ残し、予測を試すために最後の 500 件を取り分けました([CSV を準備する](#csv-を準備する) を参照)。メッセージそのものは変更していません。
 
-ダウンロードに含まれる `readme` には、UCI のページにある CC BY 4.0 とは別に、独自の条件が書かれています。著作権は 2 人の作成者にあること、無保証で提供され責任も制限されること、そして作成者の論文と Web ページを参照し、利用したら作成者にメッセージを送ってほしいことです。
+ダウンロードに含まれる `readme` には、UCI のページにある CC BY 4.0 とは別に、独自の条件が書かれています。著作権は 2 人の作成者にあること、無保証で提供され責任も制限されること、利用から生じる請求について利用者が著作権者を補償し免責することに同意すること、そして作成者の論文と Web ページを参照し、利用したら作成者にメッセージを送ってほしいことです。
 
 空のディレクトリで、ダウンロードして展開します。
 
@@ -120,7 +120,7 @@ PY
 
 受信箱にとって、2 種類の間違いの重さは違います。スパムを見逃しても煩わしいだけですが、通常のメッセージを受信箱から外すと、読まれずに終わるかもしれません。`ham`/`spam` の答えは、2 つのうち確率の高いほうです(モデルの**予測クラスの決め方**の設定は**最も確率の高いクラス**です)。この答えの代わりに、`p_spam` に自分で区切りを決めて使うこともできます。区切りを高くすれば、モデルが強く確信したメッセージだけを外せます。中ほどの帯に入ったメッセージは、人が確認するように回せます。
 
-Fione が文章をどう扱ったかは、実行の記録からわかります。学習ジョブのページには「derived features: text topics of text, text tokens of text, text shape of text」(text の話題、語、形からの派生特徴量)という通知が出ます。探索の前に、メッセージの語や形から求めた特徴量を加えたということです。**リーダーボード**タブには、組み合わせの構成モデルが重みとともに並びます。TextLinearPlain 0.37、TextLinearChar 0.30、CatBoost 0.17、LinearBoost 2 つが 0.13 と 0.03 です。TextLinearPlain と TextLinearChar は TextLinear 系のモデルで、Fione がテキストの列のあるデータでだけ動かし、メッセージの語そのものを読みます([テキストの列](/ja/guide/automl#text-columns) を参照)。
+Fione が文章をどう扱ったかは、実行の記録からわかります。学習ジョブのページの進み具合の下に、「derived features: text topics of text, text tokens of text, text shape of text」という通知が英語のまま表示されます(text の話題、語、形からの派生特徴量、という意味です)。**リーダーボード**タブには、組み合わせの構成モデルが重みとともに並びます。TextLinearPlain 0.37、TextLinearChar 0.30、CatBoost 0.17、LinearBoost 2 つが 0.13 と 0.03 です。派生特徴量と TextLinear 系のモデルが何かは、[テキストの列](/ja/guide/automl#text-columns) で説明しています。
 
 繰り返し出てくるメッセージの影響を見るため、コピーを残したまま同じ方法で 2 つ目のモデルを学習しました(5,070 行。取り分けた 500 件以外のファイルのすべての行で、うち 399 行がコピーです)。こちらも 5 段階中 5 で、**正解率** 0.992、**AUC** 0.997 でした。コピーを除いたモデルは 0.991 と 0.996 です。取り分けた 500 件では、見逃したスパムが 3 件ではなく 2 件で、通常のメッセージを外したものはありませんでした。つまり私たちの実行では、コピーで数値はほとんど変わりませんでした。コピーの割合がもっと大きい別のデータでどうなるかはわかりません。なお、2 つ目の数値はコピーを含む行で測っているので、2 組の数値は同じ行で測ったものではありません。
 
@@ -140,7 +140,7 @@ Fione が文章をどう扱ったかは、実行の記録からわかります�
 | 11 | Great! How is the office today? | 0.0009 | ham | ham |
 | 321 | dating:i have had two of these. Only started after i sent a text to talk sport radio last week. Any connection do you think or coincidence? | 0.10 | ham | spam |
 | 394 | Latest News! Police station toilet stolen, cops have nothing to go on! | 0.011 | ham | spam |
-| 478 | Had your contract mobile 11 Mnths? Latest Motorola, Nokia etc. all FREE! Double Mins & Text on Orange tariffs. TEXT YES for callback, no to remove from records. | 0.98 | spam | spam |
+| 495 | REMINDER FROM O2: To get 2.50 pounds free call credit and details of great offers pls reply 2 this text with your valid name, house no and postcode | 0.998 | spam | spam |
 
 321 行目と 394 行目は、モデルが見逃した 3 件のスパムのうちの 2 件です。私たちには通常のメッセージのように読めます。多くのスパムにある勧誘や料金、返信の指示がありません。通常のメッセージの `p_spam` で最も高かったのは 0.32 でした。区切りを 0.1 にすると、スパムをもう 1 件(59 件中 58 件)捕まえる代わりに、通常のメッセージを 6 件外すことになり、0.2 なら 57 件を捕まえて 1 件を外します。これは 500 件、うちスパム 59 件での数です。メッセージが数件違うだけで、こうした数は目に見えて変わります。
 
@@ -166,20 +166,20 @@ curl -s localhost:8081/model
 {"names":["text","label"],"domains":[null,["ham","spam"]],"responseColumn":"label","category":"Binomial","nclasses":2,"nfeatures":1, ...}
 ```
 
-`new-messages.csv` の 11 行目と 478 行目、通常のメッセージとスパムを送ります。
+`new-messages.csv` の 11 行目と 495 行目、通常のメッセージとスパムを送ります。
 
 ```sh
-curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -d '{"instances":[{"text":"Great! How is the office today?"},{"text":"Had your contract mobile 11 Mnths? Latest Motorola, Nokia etc. all FREE! Double Mins & Text on Orange tariffs. TEXT YES for callback, no to remove from records."}]}'
+curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -d '{"instances":[{"text":"Great! How is the office today?"},{"text":"REMINDER FROM O2: To get 2.50 pounds free call credit and details of great offers pls reply 2 this text with your valid name, house no and postcode"}]}'
 ```
 
 ```json
-{"predictions":[{"label":"ham","index":0,"class_probabilities":[0.9990582659274491,0.0009417340725509729]},{"label":"spam","index":1,"class_probabilities":[0.023200065264736006,0.976799934735264]}]}
+{"predictions":[{"label":"ham","index":0,"class_probabilities":[0.9990582659274491,0.0009417340725509729]},{"label":"spam","index":1,"class_probabilities":[0.0016180278998467264,0.9983819721001532]}]}
 ```
 
-`class_probabilities` は `domains` にある `label` のクラスの順(`ham`、`spam`)に並ぶので、2 つ目の数字がスパムの確率です。0.0009 と 0.98 で、**予測する**で得たこれらの行の `p_spam` と同じです。メールや問い合わせのシステムからは、届いたメッセージを 1 件ずつ送り、この数字に応じて振り分けます。
+`class_probabilities` は `domains` にある `label` のクラスの順(`ham`、`spam`)に並ぶので、2 つ目の数字がスパムの確率です。0.0009 と 0.998 で、**予測する**で得たこれらの行の `p_spam` と同じです。メールや問い合わせのシステムからは、届いたメッセージを 1 件ずつ送り、この数字に応じて振り分けます。
 
-メッセージには引用符やアポストロフィがよく含まれます。JSON は手で組み立てず、JSON のライブラリ(Python なら `json.dumps`)で作ってください。そうすればこれらが正しくエスケープされます。私たちの実行では、形の小さな違いで確率はあまり動きませんでした。同じスパムを小文字にすると 0.968、空白を 2 つずつにして前後にも空白を付けると 0.974、最後のピリオドを除くと 0.978 でした。`text` のない行には `{"exception":"missing columns: ['text']"}` という答えが返りました。空のメッセージ(`""`)と `null` は、警告なしに `ham`(スパムの確率は 0.0012 と 0.0022)と答えられたので、空のメッセージは送る前に除いてください。
+メッセージには引用符やアポストロフィがよく含まれます。JSON は手で組み立てず、JSON のライブラリ(Python なら `json.dumps`)で作ってください。そうすればこれらが正しくエスケープされます。私たちの実行では、形の小さな違いで確率はあまり動きませんでした。同じスパムは、そのままで 0.998、小文字にすると 0.997、空白を 2 つずつにして前後にも空白を付けると 0.998、最後にピリオドを足すと 0.998 でした。`text` のない行には `{"exception":"missing columns: ['text']"}` という答えが返りました。空のメッセージ(`""`)と `null` は、警告なしに `ham`(スパムの確率は 0.0012 と 0.0022)と答えられたので、空のメッセージは送る前に除いてください。
 
 ## AI ツールから使う
 
-Claude や Codex などの AI ツールも、Fione の MCP エンドポイントを通して同じことができます。CSV のアップロード、学習、結果の確認、予測です。少数のメッセージなら、`predict` ツールに上の 2 行のような行を渡すと、行ごとに `predict`、`p_ham`、`p_spam` が返ります。上で学習したモデルについて MCP で直接呼ぶと、上の API と同じ確率(0.0009 と 0.98)が返りました。クライアントのつなぎ方と頼み方は [MCP で AI ツールから AutoML を一通り実行する](/ja/guide/mcp) に、`predict` ツールは [新しい行を予測する](/ja/guide/mcp#新しい行を予測する) にあります。
+Claude や Codex などの AI ツールも、Fione の MCP エンドポイントを通して同じことができます。CSV のアップロード、学習、結果の確認、予測です。少数のメッセージなら、`predict` ツールに上の 2 行のような行を渡すと、行ごとに `predict`、`p_ham`、`p_spam` が返ります。上で学習したモデルについて MCP で直接呼ぶと、上の API と同じ確率(0.0009 と 0.998)が返りました。クライアントのつなぎ方と頼み方は [MCP で AI ツールから AutoML を一通り実行する](/ja/guide/mcp) に、`predict` ツールは [新しい行を予測する](/ja/guide/mcp#新しい行を予測する) にあります。

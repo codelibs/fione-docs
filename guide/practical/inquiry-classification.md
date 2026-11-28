@@ -24,13 +24,13 @@ The model answers one question per message: is this message spam? It returns the
 The data is the SMS Spam Collection from the UCI Machine Learning Repository:
 
 - Page: <https://archive.ics.uci.edu/dataset/228/sms+spam+collection>
-- Creators: Tiago A. Almeida, José María Gómez Hidalgo (2011; the names as in the `readme`)
+- Creators: Tiago Agostinho de Almeida, José María Gómez Hidalgo (2011; the names as in the `readme`)
 - DOI: [10.24432/C5CC84](https://doi.org/10.24432/C5CC84)
 - Licence: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)
 
 Attribution: Almeida, T. & Hidalgo, J. (2011). SMS Spam Collection [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CC84. What we changed: we turned the file into a CSV with a header row, kept one copy of each repeated message, and set the last 500 messages aside to try predictions on (see [Prepare the CSV](#prepare-the-csv)); no message was changed.
 
-The `readme` in the download has terms of its own besides the CC BY 4.0 licence on the UCI page: the two creators hold the copyright, the collection is provided as it is, without warranty and with a limitation of liability, and the creators ask you to cite their paper and web page and to send them a message when you use it.
+The `readme` in the download has terms of its own besides the CC BY 4.0 licence on the UCI page: the two creators hold the copyright, the collection is provided as it is, without warranty and with a limitation of liability, users agree to indemnify the copyright holders against claims arising from their use, and the creators ask you to cite their paper and web page and to send them a message when you use it.
 
 In an empty directory, download and unpack it:
 
@@ -120,7 +120,7 @@ Press **Open advanced details** and open the **Metrics** tab. It shows the figur
 
 For a mailbox, the two kinds of mistake cost differently: a missed spam is a nuisance, but an ordinary message moved out of the inbox may go unread. The `ham`/`spam` answer is the more likely of the two (the model's **Choosing the predicted class** setting is **Most likely class**). You can instead act on `p_spam` with a cut-off of your own: a high one moves only messages the model is very sure about, and a band in the middle can go to a person to check.
 
-What Fione did with the text shows in the run's records. On the training job's page, a notice reads "derived features: text topics of text, text tokens of text, text shape of text": before the search, Fione added features worked out from the words and the form of the messages. The **Leaderboard** tab lists the members of the blend with their weights: TextLinearPlain 0.37, TextLinearChar 0.30, CatBoost 0.17 and two LinearBoost models, 0.13 and 0.03. TextLinearPlain and TextLinearChar belong to the TextLinear families, which Fione runs only for data with a text column and which read the words of the message themselves (see [Text columns](/guide/automl#text-columns)).
+What Fione did with the text shows in the run's records. Under the progress of the training job's page, a notice reads "derived features: text topics of text, text tokens of text, text shape of text". The **Leaderboard** tab lists the members of the blend with their weights: TextLinearPlain 0.37, TextLinearChar 0.30, CatBoost 0.17 and two LinearBoost models, 0.13 and 0.03. What the derived features and the TextLinear families are is described in [Text columns](/guide/automl#text-columns).
 
 To see what the repeated messages do, we trained a second model in the same way on the messages with their copies kept (5,070 rows: every row of the file except the 500 messages set aside, 399 of them copies). It also got 5 out of 5: **Accuracy** 0.992 and **AUC** 0.997, against 0.991 and 0.996 without the copies. On the 500 messages set aside it missed 2 spam instead of 3 and moved no ordinary message. In our run, then, the copies changed the figures very little; we do not know whether they would on other data, where copies may be a larger share. The two sets of figures are not measured on the same rows, because the second set includes the copies.
 
@@ -140,7 +140,7 @@ Predict the 500 messages you set aside:
 | 11 | Great! How is the office today? | 0.0009 | ham | ham |
 | 321 | dating:i have had two of these. Only started after i sent a text to talk sport radio last week. Any connection do you think or coincidence? | 0.10 | ham | spam |
 | 394 | Latest News! Police station toilet stolen, cops have nothing to go on! | 0.011 | ham | spam |
-| 478 | Had your contract mobile 11 Mnths? Latest Motorola, Nokia etc. all FREE! Double Mins & Text on Orange tariffs. TEXT YES for callback, no to remove from records. | 0.98 | spam | spam |
+| 495 | REMINDER FROM O2: To get 2.50 pounds free call credit and details of great offers pls reply 2 this text with your valid name, house no and postcode | 0.998 | spam | spam |
 
 Rows 321 and 394 are two of the three spam messages the model missed. To us they read like ordinary messages: they carry no offer, price or reply instruction, as most spam does. The highest `p_spam` of an ordinary message was 0.32, so a cut-off of 0.1 would have caught one more spam (58 of 59) and moved 6 ordinary messages, and one of 0.2 caught 57 and moved 1. These are 500 messages, 59 of them spam; a few messages more or less change such counts noticeably.
 
@@ -166,20 +166,20 @@ curl -s localhost:8081/model
 {"names":["text","label"],"domains":[null,["ham","spam"]],"responseColumn":"label","category":"Binomial","nclasses":2,"nfeatures":1, ...}
 ```
 
-Send rows 11 and 478 of `new-messages.csv`, an ordinary message and a spam message:
+Send rows 11 and 495 of `new-messages.csv`, an ordinary message and a spam message:
 
 ```sh
-curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -d '{"instances":[{"text":"Great! How is the office today?"},{"text":"Had your contract mobile 11 Mnths? Latest Motorola, Nokia etc. all FREE! Double Mins & Text on Orange tariffs. TEXT YES for callback, no to remove from records."}]}'
+curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -d '{"instances":[{"text":"Great! How is the office today?"},{"text":"REMINDER FROM O2: To get 2.50 pounds free call credit and details of great offers pls reply 2 this text with your valid name, house no and postcode"}]}'
 ```
 
 ```json
-{"predictions":[{"label":"ham","index":0,"class_probabilities":[0.9990582659274491,0.0009417340725509729]},{"label":"spam","index":1,"class_probabilities":[0.023200065264736006,0.976799934735264]}]}
+{"predictions":[{"label":"ham","index":0,"class_probabilities":[0.9990582659274491,0.0009417340725509729]},{"label":"spam","index":1,"class_probabilities":[0.0016180278998467264,0.9983819721001532]}]}
 ```
 
-`class_probabilities` follow the classes of `label` in `domains`, `ham` then `spam`, so the second number is the probability of spam: 0.0009 and 0.98, the same as `p_spam` for these rows under **Make predictions**. A mail or ticket system would send each incoming message and route it by that number.
+`class_probabilities` follow the classes of `label` in `domains`, `ham` then `spam`, so the second number is the probability of spam: 0.0009 and 0.998, the same as `p_spam` for these rows under **Make predictions**. A mail or ticket system would send each incoming message and route it by that number.
 
-Messages often contain quotation marks and apostrophes. Build the JSON with a JSON library (in Python, `json.dumps`) rather than by hand, so that they are escaped. In our run, small changes of form moved the probability only a little: the same spam message in lower case gave 0.968, with doubled spaces and spaces around it 0.974 and without the final full stop 0.978. A request without `text` gave the answer `{"exception":"missing columns: ['text']"}` for that row; an empty message (`""`) and `null` were answered as `ham` with a spam probability of 0.0012 and 0.0022, without a warning, so leave empty messages out before you send them.
+Messages often contain quotation marks and apostrophes. Build the JSON with a JSON library (in Python, `json.dumps`) rather than by hand, so that they are escaped. In our run, small changes of form moved the probability only a little: the same spam message gave 0.998 as it is, 0.997 in lower case, 0.998 with doubled spaces and spaces around it, and 0.998 with a full stop added. A request without `text` gave the answer `{"exception":"missing columns: ['text']"}` for that row; an empty message (`""`) and `null` were answered as `ham` with a spam probability of 0.0012 and 0.0022, without a warning, so leave empty messages out before you send them.
 
 ## From an AI tool
 
-AI tools such as Claude and Codex can do the same through Fione's MCP endpoint: upload the CSV, train, read the results and predict. For a few messages, the `predict` tool takes rows like the two above and returns `predict`, `p_ham` and `p_spam` for each. Called directly over MCP for the model trained above, it returned the same probabilities as the API above (0.0009 and 0.98). How to connect a client and what to ask is in [Run the AutoML loop from an AI tool with MCP](/guide/mcp), and the `predict` tool in [Predicting new rows](/guide/mcp#predicting-new-rows).
+AI tools such as Claude and Codex can do the same through Fione's MCP endpoint: upload the CSV, train, read the results and predict. For a few messages, the `predict` tool takes rows like the two above and returns `predict`, `p_ham` and `p_spam` for each. Called directly over MCP for the model trained above, it returned the same probabilities as the API above (0.0009 and 0.998). How to connect a client and what to ask is in [Run the AutoML loop from an AI tool with MCP](/guide/mcp), and the `predict` tool in [Predicting new rows](/guide/mcp#predicting-new-rows).
