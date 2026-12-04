@@ -181,6 +181,7 @@ More rows of the same kind often help more than any setting: older data, another
 - With **Keep related rows together by**, extra rows that have the column are left out of the folds that validate their group; extra rows without it are learned from in every fold, and a notice says so. The class shares that **Adjust for class sizes** corrects for count the extra rows too.
 - Not with **Order of the rows in time** (`time_column`) or `event_column`.
 - Every fold fits the extra rows too, so a large extra data set leaves time for fewer tries, and the recommended run time does not count it: give such a run a longer maximum run time, and check on the leaderboard that the family that suits the data had more than its first try. The number of cross-validation repeats is decided by all the rows.
+- The derived features are judged on the rows of the main dataset, but the target rates of values (the smoothed rate, or mean, of the target among the rows that share a value) are read from the extra rows too, as in the models. The exact value of a number is then also tried when at least half of all the rows are on values that 5 or more of them share, however many other values occur once.
 
 ### Language-model vectors of text {#text-embedding}
 
