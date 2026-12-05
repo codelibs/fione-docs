@@ -108,6 +108,7 @@ A metric that does not fit the prediction type or the values of the column to pr
 
 - The blend of the ensemble is chosen by the ranking metric for MAE, Median absolute error, SMAPE, RMSLE, Poisson deviance, MAPE and RMSPE (and the pinball loss).
 - MAE, Median absolute error and SMAPE add boosting models that learn the median (late candidates, see [How the run time is spent](#how-the-run-time-is-spent)).
+- MAE on whole-number values (counts, numbers of days) rounds the predictions to the nearest whole number when that lowers the cross-validated error, with a notice. A row's explanation shows the prediction before rounding. A quantile model and one that learns the difference from a column are not rounded.
 - MAPE and RMSPE weight each row by its share of the error, with a notice.
 - Balanced log loss delivers probabilities shifted to equal class priors; **Adjust for class sizes** is then ignored.
 - Quadratic weighted kappa of rounded predictions, on whole-number values with 3 to 50 different values, fits cut points so that the predictions are whole ratings.
