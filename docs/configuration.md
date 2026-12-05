@@ -24,7 +24,7 @@ Read by the `fione` container at start. Booleans accept `true` / `false`.
 | `FIONE_S3_ACCESS_KEY` | unset | The S3 access key. Compose takes it from `docker/.env`. | Always set your own. |
 | `FIONE_S3_SECRET_KEY` | unset | The S3 secret key. Compose takes it from `docker/.env`. | Always set your own. |
 | `FIONE_S3_REGION` | `us-east-1` | The S3 region name. | For AWS S3 outside `us-east-1`. |
-| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | The largest file to upload: a dataset, a model to import (also at most 512 MiB) or a Python module (also at most 256 KB). | To allow bigger or smaller uploads (mind the [temporary space](#temporary-space)). |
+| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | The largest file to upload: a dataset (a gzip-compressed one also once unpacked), a model to import (also at most 512 MiB) or a Python module (also at most 256 KB). | To allow bigger or smaller uploads (mind the [temporary space](#temporary-space)). |
 
 ### Jobs and models
 
@@ -193,7 +193,7 @@ Anyone who can read the log can create the administrator until you do, so create
 
 ### Temporary space
 
-Uploads and imports are spooled to `TMPDIR`, which the image sets to `/data/tmp` on the data volume. An upload needs about twice its size while it is converted (the CSV and its Parquet copy), so keep at least 2 GiB free for the default 1 GiB limit.
+Uploads and imports are spooled to `TMPDIR`, which the image sets to `/data/tmp` on the data volume. An upload needs about twice its size while it is converted (the CSV and its Parquet copy; for a gzip upload the unpacked size, besides the compressed file), so keep at least 3 GiB free for the default 1 GiB limit.
 
 ### Storage
 
