@@ -70,7 +70,7 @@ While the tools that change things are on, the client also gets the tools below,
 |---|---|
 | `create_project` | Creates a project the user owns and returns its `project_id`. |
 | `upload_dataset` | Adds a dataset (type `train`, `test` or `predict`) from CSV text, or JSON Lines (one object per line), sent inline in `csv_text`, at most 512 KiB of UTF-8. |
-| `create_upload_url` | Returns a one-time URL for a CSV or JSON file (an array of objects, or JSON Lines) of any size up to `FIONE_MAX_UPLOAD_BYTES` (a JSON array up to 200 MiB). |
+| `create_upload_url` | Returns a one-time URL for a CSV or JSON file (an array of objects, or JSON Lines), as it is or compressed with gzip, of any size up to `FIONE_MAX_UPLOAD_BYTES`, counted unpacked (a JSON array up to 200 MiB). |
 | `start_training`, `start_batch_predict`, `run_module` | Queue a job and return its `job_id`. `start_training` takes `project_id`, `dataset_id`, `config` (the training configuration, with `target`), an optional `name` and optional `extra_dataset_ids`, other training datasets of the project whose rows are only learned from (see [Extra training data](/guide/automl#extra-training-data)). |
 | `list_modules` | Lists the Python modules with their kind and parameters. |
 | `get_job`, `wait_for_job`, `list_jobs` | Show a job's status and, once finished, its result (`model_id` of a training, `dataset_id` of a batch prediction); `list_jobs` returns the newest 50 jobs, optionally of one `project_id` and one `status` (`queued`, `running`, `done`, `failed`, `cancelled`). |
