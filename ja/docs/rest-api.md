@@ -208,7 +208,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | メソッドとパス | 内容 | 呼べる人 |
 |---|---|---|
 | `GET /projects/{project_id}/datasets` | プロジェクトのデータセット一覧。 | 読み取り |
-| `POST /projects/{project_id}/datasets` | multipart の `name`、`type`、`file` で CSV か JSON のファイルをアップロードします。 | 書き込み |
+| `POST /projects/{project_id}/datasets` | multipart の `name`、`type`、`file` で CSV か JSON のファイルをアップロードします。gzip で圧縮したままでも送れます。 | 書き込み |
 | `GET /projects/{project_id}/datasets/{dataset_id}` | 列の `schema` つきの 1 つのデータセット。 | 読み取り |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | データセットを削除します。 | 書き込み |
 | `GET /projects/{project_id}/datasets/{dataset_id}/download` | UTF-8 の CSV としてのデータセット。 | 読み取り |

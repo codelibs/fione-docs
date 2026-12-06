@@ -208,7 +208,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 | Method and path | What it does | Who |
 |---|---|---|
 | `GET /projects/{project_id}/datasets` | The project's datasets. | Read |
-| `POST /projects/{project_id}/datasets` | Uploads a CSV or JSON file as multipart `name`, `type` and `file`. | Write |
+| `POST /projects/{project_id}/datasets` | Uploads a CSV or JSON file, as it is or compressed with gzip, as multipart `name`, `type` and `file`. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}` | One dataset with its column `schema`. | Read |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | Deletes the dataset. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}/download` | The dataset as UTF-8 CSV. | Read |
