@@ -160,6 +160,8 @@ A text column with more than 200 different values is otherwise read by the model
 
 For a regression target of 0 or more that is skewed (prices, counts, durations) and is scored by relative error such as RMSLE, set **Learning the target** to **Logarithm (log1p)** (`target_transform: "log1p"` in the API). Fione then learns log(1 + value) and gives predictions in the column's own units again. The model's scores, the diagnostics, the leaderboard, batch predictions, Fione Serving and the explanations are all in those units; the explanation shares the change from the bias to the prediction in proportion to each column's effect on the logarithm, which is an approximation. Only the scores of the search itself (the score history) stay on the logarithm scale.
 
+The average of log(1 + value) gives back less than the average value, which a squared error asks for. So when you set the ranking metric to `rmse`, `mse` or `r2` and no value is below 0, Fione fits one factor on the held-out predictions and multiplies every prediction by it. With the ranking metric left at **Automatic**, there is no factor. The factor is used only when factors fitted on the other folds' rows lower the squared error summed over the folds, and a notice of the training names it. It makes the squared error smaller and an absolute or relative error (`mae`, `rmsle`) larger, so it is not used with those.
+
 Every value must be above -1, and the setting is ignored for classification. The training settings page shows a tip when the values are 0 or more and skewed. A regression whose training values are all 0 or more never predicts below 0.
 
 ## Settings for scripts {#settings-for-scripts}
