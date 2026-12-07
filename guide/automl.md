@@ -75,7 +75,7 @@ At the top, **Column to predict** selects the target; changing it reloads the pa
 
 ### Time and size
 
-- **Maximum run time (minutes)**: training stops at this time and keeps the best model found so far. A whole number of minutes, 1 or more. The field starts at the time recommended for the size of the data (3, 10 or 30 minutes); the same recommendation is shown as a note. Training can finish sooner: the search and the final refit may leave part of the time unused, and the other limits below can end it earlier.
+- **Maximum run time (minutes)**: training stops at this time and keeps the best model found so far. A whole number of minutes, 1 or more. The field starts at the time recommended for the size of the data (3, 10, 30, 60 or 120 minutes); the same recommendation is shown as a note. Training can finish sooner: the search and the final refit may leave part of the time unused, and the other limits below can end it earlier.
 - **Maximum time per model (seconds)**: caps the training of each try. Empty means no cap. A cap too small to fit all the folds of a try is raised, and a notice says so.
 - **Maximum number of models**: the search stops after this many tries, counted over all the model families. Empty means no limit.
 
