@@ -90,7 +90,8 @@ predictions = fione.predict(project["id"], model_id, new_rows)  # a "predict" co
 | `balance_classes` | `False` | Gives rare classes more weight while learning. |
 | `decision` | `"argmax"` | `"argmax"`, `"balanced"` (adjusts for class sizes; not together with `balance_classes`), `"tuned"` (fits the decision threshold to `sort_metric`; two classes, or `qwk` with ordered classes) or `"cost"` (the threshold with the lowest cost; two classes). Ignored for regression. |
 | `cost_miss`, `cost_false_alarm` | none | With `decision="cost"` only, and then both required: the cost of a row of the class listed last that is given the other class, and of the opposite (above 0, up to 1e12, in the same unit). |
-| `target_transform` | `"none"` | `"none"` or `"log1p"` (regression only; ignored for classification). |
+| `target_transform` | `"none"` | `"none"`, `"log1p"` or `"auto"`, which searches both ways, each with half of the time (regression only; ignored for classification). |
+| `base_column` | none | Learns the target minus this numeric column and adds it back to every prediction (regression only; see [Learning the difference from a column](/guide/automl#base-column)). |
 | `quantile` | none | Learns this quantile (between 0 and 1) of a regression target instead of its mean, with the pinball loss. |
 | `event_column` | none | Survival: the target is a time that may be cut short, and this 0/1 column says whether the event happened. Models are ranked by `concordance`. Not with `quantile` or `target_transform`. |
 | `feature_engineering` | `True` | Adds derived features that clearly help. |
@@ -99,7 +100,7 @@ predictions = fione.predict(project["id"], model_id, new_rows)  # a "predict" co
 | `keep_cv_predictions`, `keep_cv_models`, `keep_cv_fold_assignment` | `False` | Keep cross-validation results (the models make the model file much larger). |
 | `ignored_columns` | `[]` | Columns that are not used as inputs. |
 | `extra_weight` | `1` | The weight of the rows of `extra_dataset_ids` while learning (above 0, at most 1e6). Scores are never weighted. |
-| `embedding_backend`, `embedding_model`, `embedding_layer`, `embedding_max_length` | none, `""`, `0.75`, `384` | Language-model vectors of the text columns for the TextEmbedding family; see [Language-model vectors of text](/guide/automl#text-embedding). |
+| `embedding_backend`, `embedding_model`, `embedding_layer`, `embedding_max_length`, `embedding_extra` | none, `""`, `0.667`, `384`, `[]` | Language-model vectors of the text columns for the TextEmbedding family; see [Language-model vectors of text](/guide/automl#text-embedding). |
 
 Training does not leave out ID columns by itself (it drops only empty columns and columns with one value): with a configuration you write yourself, a row number, for example, is then an input like any other number. List ID-like columns in `ignored_columns`, or take the columns from a configuration that leaves them out: the training settings page unchecks them, and the MCP tool `propose_training_config` (see [MCP](/docs/mcp#proposals)) lists them, up to 200, in its `ignored_columns`.
 
