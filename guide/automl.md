@@ -273,6 +273,18 @@ The cross-validation scores are slightly optimistic; data held back from trainin
 
 **Import a model** on the **Models** page (administrators only) adds a zip made by **Export** (one model; unpack an **Export all models** zip and import its `model-<id>.zip` files one by one), from this or another Fione installation, to the project. A model file can run code on the server when it is loaded, so Fione loads only models whose signature was made by this installation. For a model from another installation, an administrator who knows where the file comes from can tick **Trust a model from another Fione installation**. The model is then marked **Imported, unverified**, and the web pages do not open it to explain it; only an explanation job can. An export may be at most 512 MiB.
 
+### Use a model in MLflow {#export-mlflow}
+
+**Export (MLflow)** on a model's page downloads a zip holding an MLflow model directory, with the code that predicts, the model files and the server's Python and library versions. It loads without Fione installed:
+
+```bash
+unzip churn-1.zip
+pip install -r churn-1/requirements.txt   # with the Python version in churn-1/MLmodel
+mlflow models serve -m churn-1 --env-manager local -p 5000
+```
+
+`mlflow.pyfunc.load_model("churn-1")` loads it in Python. Give it a table with the model's input columns; it returns `predict` and, for classification, `p_<class>`. It has no signature, and LightGBM needs the system's OpenMP library. Loading a model runs code from the directory, so load only exports you made or trust. The directory cannot be imported back into Fione; use **Export** for that. A model trained with a text embedding backend is not offered for this download.
+
 ## Batch predictions {#batch-predictions}
 
 On a model's page, press **Make predictions** (you need write access).
