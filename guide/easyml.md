@@ -71,7 +71,7 @@ If training hit an error, Fione keeps the best model it had by then and says so 
 ## 6. Make predictions
 
 1. On the summary, press **Make predictions**. The page is **New prediction**.
-2. Choose a CSV that has the same input columns as the training data (the column to predict is not needed, so `iris.csv` works) and press **Upload**. If columns are missing, Fione lists them so that you can add them and upload again. Other columns are fine; the model ignores them.
+2. Choose a CSV that has the same input columns as the training data (the column to predict is not needed, so `iris.csv` works) and press **Upload**. If columns are missing, Fione lists them so that you can add them and upload again. Other columns are fine; the model ignores them. A dataset already in the project with those columns can be chosen instead: pick it under **Or predict a dataset of this project** and press **Use this dataset**.
 3. Under **Columns in the result**, choose which columns of your file to keep next to the prediction. The prediction is always included. Select **Explain each prediction** to add a `contrib_` column per input showing how much it moved each row's prediction; this is slower.
 4. Press **Predict**.
 
@@ -79,7 +79,7 @@ If training hit an error, Fione keeps the best model it had by then and says so 
 
 ![The prediction result with the reasons for the first rows](./img/result.png)
 
-The **Predictions** page shows the first rows and offers the file for download (for `iris.csv`, **Download predict_iris.csv**). The file has a `predict` column with the predicted class, and one `p_<class>` column per class with its probability. For a regression model, `predict` is the predicted number. The result is also stored in the project as a dataset of the kind **Predictions**.
+The **Predictions** page shows the first rows and offers the file for download (for `iris.csv`, **Download predict_iris.csv**). The file has a `predict` column with the predicted class, and one `p_<class>` column per class with its probability. For a regression model, `predict` is the predicted number. Fione warns when 5% or more of the rows have a value of a number column outside the range seen in training; check those predictions. The result is also stored in the project as a dataset of the kind **Predictions**.
 
 Under **Why these predictions**, Fione shows for the first 5 rows which columns moved each prediction most, starting from the average prediction.
 

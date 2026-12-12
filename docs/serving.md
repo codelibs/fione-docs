@@ -123,7 +123,7 @@ Each predicted row keeps its usual keys and gains `contributions` last; a row th
 - `bias` plus the values in `columns` adds up to the output explained:
   - two classes: the probability of the second class, `class_probabilities[1]`;
   - more classes: the probability of the predicted class, `class_probabilities[index]`;
-  - regression: `value`.
+  - regression: `value`; for a model whose value is a whole number, the prediction before it is turned into that number.
 - `columns` has one entry per input column, in the order of `GET /model`'s `names`. The bias is kept outside it, so an input column named `bias` cannot clash with it.
 - The values are approximate: the model combines several models, and their contributions are combined too. They add up to the output (to rounding).
 - Contributions cost much more than a prediction. One request takes at most 100 instances (413 beyond that), and a model with very many classes and columns takes fewer (422). At most 2 such requests run at once; another one gets 503 with `Retry-After: 1` straight away. Both numbers can be changed (see below).

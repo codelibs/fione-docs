@@ -64,7 +64,7 @@ docker compose -f docker/compose.yaml --env-file docker/.env logs fione | grep "
 docker compose -f docker/compose.yaml --env-file docker/.env exec -T fione python -c "from sklearn.datasets import load_iris; d = load_iris(as_frame=True); f = d.frame; f['species'] = d.target_names[f.pop('target')]; f.to_csv('/dev/stdout', index=False)" > iris.csv
 ```
 
-これで `iris.csv` ができます。150 行で、4 つの測定値と `species` の列があります。Fione は、UTF-8、Shift_JIS、EUC-JP、Windows-1252 の CSV を読み込めます。列の区切りはカンマ・セミコロン・タブ・`|` が使え、列名は 1 行目に入れます。UTF-8 の JSON も読み込めます。オブジェクトの配列か、JSON Lines (1 行にオブジェクト 1 つ) で、キーごとに 1 つの列になります。JSON の配列は一度に読むので 200 MiB までです。それより大きいファイルは JSON Lines か CSV で保存してください。どの形式も gzip で圧縮したまま (`.csv.gz`、`.jsonl.gz`) アップロードできます。アップロードできるサイズの既定の上限は 1 GiB で、圧縮したファイルは展開後の大きさで数えます。
+これで `iris.csv` ができます。150 行で、4 つの測定値と `species` の列があります。Fione は、UTF-8、Shift_JIS、EUC-JP、Windows-1252 の CSV を読み込めます。列の区切りはカンマ・セミコロン・タブ・`|` が使え、列名は 1 行目に入れます。見出しよりフィールドが少ない行は、末尾が空のセルになります。UTF-8 の JSON も読み込めます。オブジェクトの配列か、JSON Lines (1 行にオブジェクト 1 つ) で、キーごとに 1 つの列になります。JSON の配列は一度に読むので 200 MiB までです。それより大きいファイルは JSON Lines か CSV で保存してください。ID をキーにした 1 つのオブジェクト (`{"7": [...], "12": [...]}`) は受け付けません。JSON Lines かオブジェクトの配列にしてください。どの形式も gzip で圧縮したまま (`.csv.gz`、`.jsonl.gz`) アップロードできます。アップロードできるサイズの既定の上限は 1 GiB で、圧縮したファイルは展開後の大きさで数えます。
 
 ## AI ツールから使う
 
