@@ -66,6 +66,8 @@ docker compose -f docker/compose.yaml --env-file docker/.env exec -T fione pytho
 
 This writes `iris.csv`: 150 rows, four measurements and the `species` column. Fione accepts CSV files in UTF-8, Shift_JIS, EUC-JP or Windows-1252, separated by commas, semicolons, tabs or `|`, with the column names in the first row. A row with fewer fields than the header gets empty cells at its end. It also accepts JSON in UTF-8: an array of objects, or JSON Lines (one object per line), with a column for each key. A JSON array is read whole, so it may be at most 200 MiB; save a larger file as JSON Lines or CSV. A single object keyed by ids (`{"7": [...], "12": [...]}`) is refused: write it as JSON Lines or an array of objects. Any of these may be uploaded compressed with gzip (`.csv.gz`, `.jsonl.gz`). The default upload limit is 1 GiB, and a compressed file counts at its unpacked size.
 
+Excel and Parquet files work too. Of an Excel workbook (`.xlsx` or `.xlsm`) the first sheet is read: its first row that holds anything is the header (title rows above it, with text in the first cell only, are skipped), empty rows are skipped, a formula is read as the value saved with it, and a value to the right of the last column name is refused. `.xls` files and workbooks with a password are refused. A Parquet file keeps its column types, and lists and objects become their JSON text. For both, the upload limit applies to the unpacked size.
+
 ## Use it from AI tools
 
 MCP is on, so AI tools such as Claude Code or Codex can use this Fione right away: create an API token on the **Account** page and give it to the tool with the address `http://127.0.0.1:8080/mcp`. The tool brings its own language model. See [Run the AutoML loop from an AI tool with MCP](/guide/mcp).
