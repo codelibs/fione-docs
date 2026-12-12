@@ -90,7 +90,8 @@ predictions = fione.predict(project["id"], model_id, new_rows)  # "predict" 列�
 | `balance_classes` | `False` | 少数のクラスに大きな重みを付けて学習します。 |
 | `decision` | `"argmax"` | `"argmax"`、`"balanced"`（クラスの大きさで調整。`balance_classes` とは併用できません）、`"tuned"`（判定のしきい値を `sort_metric` に合わせます。2 クラス、または順序のあるクラスで `qwk` のとき）、`"cost"`（コストが最小になるしきい値。2 クラス）。回帰では無視されます。 |
 | `cost_miss`、`cost_false_alarm` | なし | `decision="cost"` のときだけ使い、そのときはどちらも必須です。後ろに並ぶクラスの行を別のクラスと予測したときのコストと、その逆のコスト（0 より大きく 1e12 以下、同じ単位）。 |
-| `target_transform` | `"none"` | `"none"` か `"log1p"`（回帰のみ。分類では無視されます）。 |
+| `target_transform` | `"none"` | `"none"`、`"log1p"`、`"auto"`（時間の半分ずつで両方を探索します）のどれか（回帰のみ。分類では無視されます）。 |
+| `base_column` | なし | 目的変数からこの数値の列を引いた差を学習し、予測に足し戻します（回帰のみ。[列との差の学習](/ja/guide/automl#base-column)を参照）。 |
 | `quantile` | なし | 回帰の目的変数の平均ではなく、この分位点（0 と 1 の間）を pinball 損失で学習します。 |
 | `event_column` | なし | 生存時間：目的変数は途中で打ち切られうる時間で、この 0/1 の列はその時点でイベントが起きたかを示します。モデルは `concordance` で順位付けされます。`quantile` や `target_transform` とは併用できません。 |
 | `feature_engineering` | `True` | 明らかに効果のある派生特徴量を追加します。 |
@@ -99,7 +100,7 @@ predictions = fione.predict(project["id"], model_id, new_rows)  # "predict" 列�
 | `keep_cv_predictions`、`keep_cv_models`、`keep_cv_fold_assignment` | `False` | 交差検証の結果を残します（モデルを残すとモデルファイルがかなり大きくなります）。 |
 | `ignored_columns` | `[]` | 入力として使わない列。 |
 | `extra_weight` | `1` | 学習での `extra_dataset_ids` の行の重み（0 より大きく 1e6 以下）。スコアに重みは付けません。 |
-| `embedding_backend`、`embedding_model`、`embedding_layer`、`embedding_max_length` | なし、`""`、`0.75`、`384` | TextEmbedding のモデル種類が使う、テキストの列の言語モデルによるベクトル。[言語モデルによるテキストのベクトル](/ja/guide/automl#text-embedding)を参照してください。 |
+| `embedding_backend`、`embedding_model`、`embedding_layer`、`embedding_max_length`、`embedding_extra` | なし、`""`、`0.667`、`384`、`[]` | TextEmbedding のモデル種類が使う、テキストの列の言語モデルによるベクトル。[言語モデルによるテキストのベクトル](/ja/guide/automl#text-embedding)を参照してください。 |
 
 学習は ID の列を自分では外しません(外すのは空の列と値が 1 種類の列だけです)。自分で書いた設定では、たとえば行番号も、ほかの数値と同じく入力になります。ID のような列は `ignored_columns` に書くか、それを除いた設定から列を取ってください。学習の設定のページはそれらのチェックを外し、MCP のツール `propose_training_config`([MCP](/ja/docs/mcp#proposals)を参照)は、それらを 200 列まで `ignored_columns` に入れます。
 

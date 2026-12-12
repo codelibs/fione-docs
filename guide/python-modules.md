@@ -37,11 +37,13 @@ The result of a `predict` module is saved as a dataset of type `predict`; the re
 |---|---|---|
 | `cbind` | Combine columns | Puts the columns of a second dataset (`other_dataset_id`) beside the columns of the first. Both need the same number of rows. |
 | `rbind` | Combine rows | Stacks the rows of a second dataset (`other_dataset_id`) under the first. Both need the same set of columns, in any order. |
-| `concat` | Concatenate datasets | Combines two datasets side by side (`axis` 1, the default) or one under the other (`axis` 0; a column only one of them has is left empty in the other's rows). |
+| `concat` | Concatenate datasets | Combines two datasets side by side (`axis` 1, the default) or one under the other (`axis` 0; a column only one of them has is left empty in the other's rows, and the job names such columns). |
 | `join` | Join datasets by key columns | Adds the columns of the other dataset to the rows with the same key. Every row of the first dataset stays. See [Joining](#joining). |
+| `group` | Summarize rows by key | Reduces the rows that share a key to one row. See [Summarizing rows by key](#grouping). |
 | `cslice` | Slice columns | Keeps the listed `columns`. |
 | `rslice` | Slice rows | Keeps the rows that match `row_conditions`. |
 | `replace` | Replace values | Sets `column` to `value` in the rows that match `row_conditions` (all rows if empty). |
+| `rename` | Rename columns | Gives the listed `columns` the new `names`, in the same order, for example before stacking files whose column names differ. |
 | `sort` | Sort | Sorts by `column` (`ascending`, `true` by default). Empty values go last. |
 | `fillna` | Fill missing values | Fills gaps from the previous value (`method` `forward`, the default) or the next one (`backward`), down the columns (`axis` 0) or across a row (`axis` 1), filling at most `maxlen` missing cells in a row (default 1). |
 | `floor` | Apply floor | Returns only the numeric `columns`, rounded down. |
@@ -55,7 +57,7 @@ The result of a `predict` module is saved as a dataset of type `predict`; the re
 | `split` | Split into train, valid and test | Returns one `part` (`train`, `valid` or `test`) of a random split by `train_ratio`, `valid_ratio`, `test_ratio` (relative weights, 70, 15 and 15 by default) and `seed`. Rows keep their order. |
 | `tokenize` | Tokenize text | Splits a text column (`target_column`) into one token per row, with an empty row after each document. `mode` is `word` (runs of letters, digits and `_`; the default), `whitespace` or `delimiter` (with `delimiter`). |
 
-`row_conditions` is a text such as `age >= 30 & country == JP`: terms of the form `column operator value` (operators `==`, `!=`, `<`, `<=`, `>`, `>=`, with a space on each side) or `column is empty` / `column is not empty`, joined by `&` (and) and `|` (or); `&` binds tighter. Parentheses are not supported, and a value cannot contain `&` or `|`. An empty cell never matches a comparison, not even `!=`. An empty text matches every row. A date column is compared with a date written year-month-day: `ordered >= 2015-07-01`, or `ordered < 2015-07-01 08:30` with a time of day (without one it is midnight, in the time zone of the column if it has one). `replace` writes such a date into a date column the same way.
+`row_conditions` is a text such as `age >= 30 & country == JP`: terms of the form `column operator value` (operators `==`, `!=`, `<`, `<=`, `>`, `>=`, with a space on each side) or `column is empty` / `column is not empty`, joined by `&` (and) and `|` (or); `&` binds tighter. Parentheses are not supported. A value with spaces, `&` or `|` is written in quotes (`country == "Trinidad & Tobago"`; quotes are optional otherwise), and the job notes a text value that no row of the column holds. An empty cell never matches a comparison, not even `!=`. An empty text matches every row. A date column is compared with a date written year-month-day: `ordered >= 2015-07-01`, or `ordered < 2015-07-01 08:30` with a time of day (without one it is midnight, in the time zone of the column if it has one). `replace` writes such a date into a date column the same way.
 
 The modules that compute with columns (`calc`, `lag`, `rolling`, `rank`, `floor`, `cor` and the clustering modules below) need integer or float columns (booleans count as 1 and 0 in `calc`, and a date column is read there through `days`); the job fails and names a text or date column. Column names and types are checked when the job runs.
 
@@ -63,7 +65,11 @@ The modules that compute with columns (`calc`, `lag`, `rolling`, `rank`, `floor`
 
 `join` matches the key in the first dataset with the key in the other one. Name one key column in `key`, or several that identify a row together in `keys`; in the other dataset, `other_key` or `other_keys` (the same names if both are empty). A row whose key is empty matches nothing, and a number key matches the same text (`7` matches `"7"`).
 
-Each key may appear only once in the other dataset. If it appears more than once, set `summarize` to `true`: the other dataset is then reduced to one row per key, with the number of rows (`rows`), for each numeric column the statistics in `stats` (from `mean`, `min`, `max`, `sum`, `std` and `last`, the last value in row order; `mean,min,max,sum` by default), and for other columns the number of different values. With `columns`, only those columns of the other dataset are added or summarized. The job reports how many rows found no match.
+Each key may appear only once in the other dataset. If it appears more than once, set `summarize` to `true`: the other dataset is then reduced to one row per key, with the number of rows (`rows`), for each numeric column the statistics in `stats` (from `mean`, `min`, `max`, `sum`, `std`, `last` and `counts`; `mean,min,max,sum,counts` by default; `last` is the last value in row order), and for other columns the number of different values. `counts` adds, for a text column, the number of rows with each value (such as `kind_refund`): of every value when it has at most 500, else of the 500 found with the most keys, of those found with at least two. A whole number named like an id (`product_id`) is summarized as a text column is, and a text column with one value for almost every key also gives that value under its own name. The counts are left out, with a note, when they would take the result over the cell limit. With `columns`, only those columns of the other dataset are added or summarized. The job reports how many rows found no match.
+
+#### Summarizing rows by key {#grouping}
+
+`group` turns a table with several rows for each thing to predict (the readings of each sensor, the events of each incident) into one row per thing. Name the `key` column, or `keys` that identify a thing together. The columns in `keep`, such as the column to predict when it repeats on the rows of a key, keep their value under their own name. Every other column is summarized as in a summarizing join: the number of rows, the mean, minimum, maximum and sum of each number, and the number of different values of a text column. Name `stats` (also `std`, `last` and `counts`, the rows with each value of a text column of at most 500 values) to take others, and `columns` to summarize only those. Rows with an empty key are left out. Summarize the rows to predict with the same settings, without the column to predict in `keep`; with `counts`, the columns follow the values each dataset holds.
 
 #### Reshaping
 
@@ -76,10 +82,13 @@ Each key may appear only once in the other dataset. If it appears more than once
 `calc` adds the float column `name` (which must not exist yet) from `expression`, for example `price * quantity` or `where(age >= 65, 1, 0)`:
 
 - Column names are written as they are; a name with spaces or symbols, or one that is not a plain word, is written `col("unit price")`.
-- Arithmetic `+ - * / **`; comparisons `== != < <= > >=` and logic `&`, `|`, `~` give 1 or 0. Put each comparison in parentheses before joining it with `&` or `|`.
+- Arithmetic `+ - * / **`; comparisons `== != < <= > >=` and logic `&`, `|`, `~` give 1 or 0. Put each comparison in parentheses before joining it with `&` or `|`. A text column is compared with quoted text by `==` or `!=`, such as `team == "home"`.
 - Functions: `abs`, `sqrt`, `log`, `log1p`, `exp`, `floor`, `sin`, `cos`, `radians`, `min2(a, b)`, `max2(a, b)`, `mod2(a, b)`, `atan2(y, x)`, `clip(x, lo, hi)`, `isnull(x)`, `where(cond, x, y)` and the constant `nan`.
-- `days(column)` gives the days since 1970-01-01 of a column of dates, or of text written year-month-day (`2015-07-01`, with a time of day if you like), with the time of day as a fraction and empty for a missing date. The difference of two such columns is the days between them, for example `days(shipped) - days(ordered)`. Text in another order (`7/1/2015`) is refused, since it could be read as two different days.
-- Row functions `rowsum`, `rowmean` and `rowcount` take values and quoted name patterns, such as `rowsum("score_*")`, and skip empty values.
+- `days(column)` gives the days since 1970-01-01 of a column of dates, of text written year-month-day (`2015-07-01`, with a time of day if you like), or of whole numbers that training reads as dates (`20150701`, Unix seconds or milliseconds), with the time of day as a fraction and empty for a missing date. The difference of two such columns is the days between them, for example `days(shipped) - days(ordered)`. Text in another order (`7/1/2015`) is refused, since it could be read as two different days.
+- Row functions `rowsum`, `rowmean`, `rowcount`, `rowmax` and `rowmin` take values and quoted name patterns, such as `rowsum("score_*")` or `rowmax("p_*")`, and skip empty values.
+- `rownumber()` is the position of the row, 1 for the first.
+- `number(column)` is the first number in each text value (`-3.5 kg` gives -3.5). A comma ends it, so `1,200` gives 1.
+- `listmean`, `listmin`, `listmax`, `liststd` and `listquantile(column, q)` (q from 0 to 1) summarize a column whose values are JSON lists of numbers, such as `[1.5, 2, 3]`.
 
 A result that comes out infinite (division by zero, `log(0)`) is left empty, and the job reports how many rows that happened in.
 
@@ -101,16 +110,47 @@ These come as pairs: a `train` module learns from a dataset, and a `predict` mod
 
 | Id | Name | Main parameters |
 |---|---|---|
-| `kmeans_train` | K-means (train) | `columns` (if empty, all columns but those left out as below; each must be numeric), `k` (default 3), `init`, `max_iterations`, `standardize` (default `true`), `seed`, `output_columns` |
+| `kmeans_train` | K-means (train) | `columns` (if empty, the number columns, without those left out as below), `k` (default 3), `init`, `max_iterations`, `standardize` (default `true`), `seed`, `output_columns` |
 | `kmeans_predict` | K-means (assign clusters) | `module_model_id` (a state from `kmeans_train`), `output_columns` |
 | `gmm_train` | Gaussian mixture (train) | `columns`, `n_components` (default 3), `covariance` (`full`, the default, or `diag`), `bayesian` (default `false`), `n_init` (default 1), `max_iterations`, `power_transform` (default `false`), `standardize` (default `true`), `probability` (default `false`), `seed`, `output_columns` |
 | `gmm_predict` | Gaussian mixture (assign clusters) | `module_model_id` (a state from `gmm_train`), `probability`, `output_columns` |
-| `lowrank_train` | Low-rank projection (train) | `columns`, `method` (`svd` or `nmf`), `n_components` (default 2), `seed`, `output_columns` |
-| `lowrank_predict` | Low-rank projection (project) | `module_model_id` (a state from `lowrank_train`), `output_columns` |
+| `lowrank_train` | Low-rank projection (train) | `columns`, `method` (`svd` or `nmf`), `n_components` (default 2), `error` (default `false`), `seed`, `output_columns` |
+| `lowrank_predict` | Low-rank projection (project) | `module_model_id` (a state from `lowrank_train`), `error`, `output_columns` |
 
-K-means and the Gaussian mixture add a `cluster` column (numbered from 0); with `probability`, the Gaussian mixture also adds `cluster_probability`, the probability of that cluster. The low-rank modules add `component_1`, `component_2` and so on. The result holds only those columns, plus the input columns named in `output_columns`. With `columns` empty, a `train` module leaves out the number columns that look like an ID or hold one value, and a notice names them; name them in `columns` to use them. Missing values are replaced by the column mean seen in training. Every chosen column must be an integer or float column (not text, a date or a boolean), or the job fails and names the offending columns, so list the numeric ones in `columns`. `nmf` needs values of 0 or more. `gmm_train` fits on at most 200,000 rows (a sample; every row is then assigned), can first make each column more normal with `power_transform` (Yeo-Johnson), and leaves a notice with the rows in each cluster and the BIC of the fit (lower is better when comparing runs with another `n_components` on the same columns). A `full` mixture is refused when `n_components` times the square of the number of columns passes 250,000; use `diag` or fewer columns. A `predict` module accepts only a state of its own `train` module from the same project.
+K-means and the Gaussian mixture add a `cluster` column (numbered from 0); with `probability`, the Gaussian mixture also adds `cluster_probability`, the probability of that cluster. The low-rank modules add `component_1`, `component_2` and so on; with `error`, also `reconstruction_error`, the sum of the squared differences between the row and what the components rebuild. The result holds only those columns, plus the input columns named in `output_columns`. With `columns` empty, a `train` module reads only the number columns, without those that look like an ID or hold one value, and a notice names what it left out; name them in `columns` to use them. Missing values are replaced by the column mean seen in training. Every chosen column must be an integer or float column (not text, a date or a boolean), or the job fails and names the offending columns, so list the numeric ones in `columns`. `nmf` needs values of 0 or more. `gmm_train` fits on at most 200,000 rows (a sample; every row is then assigned), can first make each column more normal with `power_transform` (Yeo-Johnson), and leaves a notice with the rows in each cluster and the BIC of the fit (lower is better when comparing runs with another `n_components` on the same columns). A `full` mixture is refused when `n_components` times the square of the number of columns passes 250,000; use `diag` or fewer columns. A `predict` module accepts only a state of its own `train` module from the same project.
 
 Each module's full parameter list, with types, defaults and limits, is what `GET /api/v1/modules` returns.
+
+## Recipes {#recipes}
+
+Some questions have no task of their own and are answered with these modules and ordinary training.
+
+### Finding unusual rows {#unusual-rows}
+
+To rank rows by how unusual they are (frauds, faults) when no column says which ones are: train `lowrank_train` on the number columns with `n_components` well below their number and `error` on, run `lowrank_predict` with `error` on the rows to check, and sort by `reconstruction_error`, largest first. Replace a column of amounts that spans several orders of magnitude by its logarithm first (`log1p(amount)` in `calc`). When some rows are labelled as unusual, a classification learned from them is usually far better.
+
+### Predicting the effect of an action (uplift) {#uplift}
+
+You need rows where the action was given to some and not to others (at random, ideally), with the outcome of each.
+
+1. Make a 0/1 column with `calc`, such as `treated` as `group == "email"`.
+2. Train on the outcome with `treated` as one of the inputs. Leave out the column the flag came from and every column recorded after the action.
+3. Predict the rows to target twice, with `treated` set to 1 and to 0, keeping an id column.
+4. Join the two results by the id and subtract the probabilities (or values): target the rows with the largest difference.
+
+The validation scores say how well the outcome is predicted, not the effect: check the effect on rows held out of the test.
+
+### Predicting a distribution {#distribution}
+
+Predict whole-number bins as classes: add the bin with `calc` (such as `clip(floor(days), 0, 30)`; each bin needs two training rows or more), set **Prediction type** to classification, and leave the original column out of the inputs. Adding up the `p_` columns from the lowest bin gives the probability that the outcome is at most each bin.
+
+### Rows of a kind the training rows don't have {#unknown-kinds}
+
+A classification knows only the classes of its training rows, and a new kind gets one of them. Such rows usually have a lower largest probability: add it with `calc` as `rowmax("p_*")` and mark the rows below a threshold. Choose the threshold on the training data, never on the rows you will check, by training without one known class and seeing where its rows fall. A new kind that closely resembles a known class is mostly missed.
+
+### Quantities that multiply {#multiply}
+
+When the target is a product, a ratio or a power of the inputs, models do well within the range of the training rows and miss beyond it, which the validation cannot show. Add `log(x)` for each input and `log(y)` for the target with `calc` (all above 0), train on `log(y)` with the logarithms as inputs, and turn each prediction back with `exp(predict)`. Do not do this for a sum or a difference.
 
 ## Run a module
 
@@ -195,7 +235,7 @@ Two parameter names have a meaning, and must be integers:
 - `ctx` has `other` (the second dataset, or `None`) and `state` (the saved state, or `None`).
 - A `frame` or `predict` module returns a DataFrame. A `train` module returns a pair `(DataFrame, state)`, where `state` is a JSON object (a dict of text, numbers, booleans, lists and dicts) of at most 8 MB. There is no pickling: a state is plain JSON, so loading one cannot run code.
 
-The returned DataFrame needs at least one column, with unique text column names, and at most 150 million cells (rows times columns). If `run` raises an exception, the job fails and its message names the exception; file paths are removed from the message.
+The returned DataFrame needs at least one column, with unique text column names, and at most 150 million cells (rows times columns), or as many as the input dataset has when that is more. The same limit applies to built-in modules. If `run` raises an exception, the job fails and its message names the exception; file paths are removed from the message.
 
 A train and predict pair looks like this:
 

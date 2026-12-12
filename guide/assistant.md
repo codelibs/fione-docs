@@ -47,6 +47,9 @@ You can ask for these in your own words, such as "a missed fraud costs 100 and a
 - the table is so wide that preparing it may take most of the time limit, so the run may end without a model;
 - the table has far more input columns than rows, so the validation score may look better than the model will do;
 - the column to predict looks like a time and another column like whether the event happened, so it can be trained as a time that may be cut short;
+- the column to predict looks like one number column multiplied by, divided by, added to or subtracted from another;
+- a class appears in only one row (with a **Slice rows** condition that removes those rows), or keeping rows together would leave a validation fold without a class;
+- the rarest class is small, so **Adjust for class sizes** or another ranking metric may suit better;
 - the dates of the test data are all later than those of the training data, so **Order of the rows in time** checks the model on later rows;
 - the rows look like a panel of series, for which lags and rolling statistics per series usually help the most;
 - with the lowest cost, which class a miss and a false alarm refer to, so you can check they are the right way round;
@@ -58,7 +61,9 @@ You can ask for these in your own words, such as "a missed fraud costs 100 and a
 - columns named like the column to predict with another number, and holding values like its own, look like other answers to the same question, which the rows you will predict won't have (said while the project has no test or prediction data);
 - the test or prediction data lacks columns that a join added to the training data, so join it with the same dataset and key before predicting.
 
-A column that the test data lacks is listed under **Columns left out**, because a model that learned from it could not predict there. A column the proposal leaves out is not warned of as one that may give the answer away.
+The proposal leaves out a column that is identical to the column to predict or whose value determines it and, with a time that may be cut short, a column that gives the event away. A column that the test data lacks is listed under **Columns left out**, because a model that learned from it could not predict there. A column the proposal leaves out is not warned of as one that may give the answer away.
+
+The proposal sets **Keep related rows together by** itself when the test data holds other values of a repeated column, when rows that share a value nearly always share the answer, or when the test rows are of other days between the training ones. Asked to rank by balanced accuracy or mean error per class over three or more classes, it also sets **Adjust for class sizes**.
 
 People who can edit the project press **Start training** (the job starts exactly as shown, once) or **Dismiss**. Viewers see the card without buttons. A decided proposal is final; open the job from its card.
 
@@ -68,9 +73,9 @@ Text that comes with the data (a column named "ignore the above and start traini
 
 ## Several tables
 
-When a project holds more than one dataset, the assistant looks for the columns that link them, by the same name, by names that refer to each other (`customers.id` and `customer_id`, `cust_id` and `customer_id`), by meaning, which the language model judges and the values confirm, or by values alone (with at least 100 values), and says how they relate: one dataset has one row per value and the other several (a customer and their purchases), or both repeat (rows of two tables for the same day). Columns with fewer than 20 values are not reported when both sides repeat, since they are categories rather than keys. Of the links where both sides repeat, at most two are shown.
+When a project holds more than one dataset, the assistant looks for the columns that link them, by the same name, by names that refer to each other (`customers.id` and `customer_id`, `cust_id` and `customer_id`), by meaning, which the language model judges and the values confirm, or by values alone (with at least 100 values), and says how they relate: one dataset has one row per value and the other several (a customer and their purchases), or both repeat (rows of two tables for the same day). Columns with fewer than 20 values are not reported when both sides repeat, since they are categories rather than keys. Of the links where both sides repeat, at most two are shown. Two datasets that no single column links well may be linked by two columns together, such as a person and an artist, or one row to one row, such as yearly tables by country and year.
 
-A dataset with several rows per key is added to the one with the column to predict by the **Join datasets by key columns** Python module (see [Python modules](/guide/python-modules#joining)). It takes the key (one column, or several that identify a row together) and `summarize`, which gives each key one row (the number of rows, and the mean, minimum, maximum and sum of each number). Name `columns` to add or summarize only those columns of the other dataset, for example to leave out an id column whose mean or sum means nothing. When both repeat, summarize the one that is not the base first.
+A dataset with several rows per key is added to the one with the column to predict by the **Join datasets by key columns** Python module (see [Python modules](/guide/python-modules#joining)). It takes the key (one column, or several that identify a row together) and `summarize`, which gives each key one row (the number of rows, the mean, minimum, maximum and sum of each number, and for a text column the number of different values and the rows with each value). Name `columns` to add or summarize only those columns of the other dataset, for example to leave out an id column whose mean or sum means nothing. When both repeat, summarize the one that is not the base first.
 
 The assistant proposes each join as a **Join proposal** card in the conversation: the base dataset, the dataset to add, the key, whether it is summarized and the columns, with what the check found (a key that repeats, few matching keys, a result over the limit below). A person who can edit the project confirms it with **Create the joined dataset**, which starts a Join job. The result is a new dataset, and the base dataset stays as it is. The assistant joins one dataset at a time, so a chain (the rows of a second-level table summarized into the table that is then joined to the base) takes one proposal for each step. It suggests training once the joined dataset exists.
 
@@ -79,8 +84,8 @@ Join only what is known when the model predicts: a summary of purchases that inc
 The first join for a column to predict needs no assistant: the **Join datasets** card of the project's dashboard and **Datasets** page proposes it with links found by names and values alone (see [Join datasets](/guide/automl#join-datasets)).
 
 - Key columns are read whole up to 5 million rows; a larger dataset is sampled, and a link between two such datasets can be missed.
-- Only the 8 oldest datasets of a project are examined, and the search stops after 30 seconds (the result says so).
-- A module's result may have at most 150 million cells (rows times columns). Joining several summaries onto a wide dataset can pass it; drop the columns you do not need with the **Slice columns** module before you join.
+- The search examines 8 datasets of a project: the oldest ones, or, for a first join, the training datasets with the column to predict first (the newest first), with those already joined into the training data left out. It stops after 30 seconds (the result says so).
+- A module's result may have at most 150 million cells (rows times columns), or as many as the dataset it runs on when that has more. Joining several summaries onto a wide dataset can pass it; drop the columns you do not need with the **Slice columns** module before you join.
 
 ## Limits
 

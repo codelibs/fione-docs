@@ -216,6 +216,9 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `GET /projects/{project_id}/datasets/{dataset_id}/profile` | データセット全体から散らばるように取った約 100,000 行の標本の、列の統計量、ヒストグラム、相関（`n_rows` はデータセットの行数、`sample_rows` は標本の行数）。`?target=<列名>` を付けると、リークの疑い（`leak_suspects`。それぞれ `kind` が `exact` か `score`）、`derived`（`{column, keys, share}`。目的変数がそれから計算されたように見える数値の列とカテゴリの列。なければ `null`）、`paired`（`{first, second, share}`。組み合わせで目的変数が決まる 2 つの列。なければ `null`）も返します。 | 読み取り |
 | `GET /projects/{project_id}/datasets/{dataset_id}/columns/{column}` | 1 列のプロファイル。 | 読み取り |
 | `PUT /uploads/{token}` | MCP のツール `create_upload_url` が返す 1 回限りのアップロード URL に、CSV か JSON のファイルをそのまま本文として送ります（[MCP](/ja/guide/mcp)を参照）。応答はデータセットのアップロードと同じです。API トークンは不要で、URL 自体が資格情報です。不明・使用済み・期限切れの URL や、MCP またはその変更を行うツールがオフのときは 404、上限を超えるファイルは 413、CSV または JSON として読めないときは 422 `invalid_csv` を返します。 | URL を持つ人 |
+| `POST /runs/{token}` | MCP のツール `train_and_predict` の一度だけの URL に、multipart のファイル `train` と `predict` を送ります（[MCP](/ja/docs/mcp#train-and-predict)を参照）。学習を始めて `202` を返します。API トークンは不要で、URL 自体が資格情報です。使えない URL や、MCP またはその変更を行うツールがオフのときは 404、送信済みは 409 `already_sent`、ファイルの不足や読み込めないファイル、学習が断られた場合は 422 です。 | URL を持つ人 |
+| `GET /runs/{token}` | その実行の状態をプレーンテキストで返します（実行中は `202`、ファイルの送信前は `409`、学習か予測が失敗したときはジョブのページを示して `422`）。終了後は要約を返します（`200`）。 | URL を持つ人 |
+| `GET /runs/{token}/predictions.csv` | その実行の予測。準備ができるまでは `202`。 | URL を持つ人 |
 
 ### ジョブ
 

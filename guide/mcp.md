@@ -34,6 +34,14 @@ This page walks through the situations it is meant for. The setting-by-setting r
 
 The read tools never return example values from your data, so a client that is only reading never sees a cell. Predictions are the exception: `predict` and `get_predictions` return the predicted labels and the class names. Values the client itself sends (the CSV it uploads, the rows it asks to predict) are its own.
 
+## Two CSV files and one command {#one-command}
+
+When you have a file with the answers and a file to predict, an AI tool with a shell (such as Claude or Codex) can do the whole job with one tool, `train_and_predict`. Ask, for example:
+
+> Use Fione to learn `churned` from `train.csv` and predict the rows of `test.csv`.
+
+The tool returns a shell command. Running it sends both files to a one-time URL, waits for the training (2 minutes by default), saves `predictions.csv` and prints the validation scores, the columns used and left out, and any warnings. The parameters are listed in [MCP](/docs/mcp#train-and-predict). The steps below are for working through the data yourself.
+
 ## A CSV file on your computer (Claude Code)
 
 Claude Code has a shell, so it can send a file of any size (up to `FIONE_MAX_UPLOAD_BYTES`) without reading it into the conversation.
@@ -82,7 +90,8 @@ With the tools that change things switched off, a client can list projects, data
 
 - **A token is you.** It has your role and your projects. Give a client that must not start jobs the token of a user who can only read (a viewer): write tools are then refused.
 - **Nothing is deleted.** No tool deletes a project, dataset, model or job.
-- **An upload URL is a credential for 15 minutes.** Whoever holds it can add one dataset to that project, once. Fione hides it in its own logs; a reverse proxy's access log records it, so redact paths that start with `/api/v1/uploads/` there. Behind a proxy, set `FIONE_PUBLIC_URL` so the URL Fione hands out is the public one.
+- **An upload URL is a credential for 15 minutes.** Whoever holds it can add one dataset to that project, once. Fione hides it in its own logs; a reverse proxy's access log records it, so redact paths that start with `/api/v1/uploads/` and `/api/v1/runs/` there. Behind a proxy, set `FIONE_PUBLIC_URL` so the URL Fione hands out is the public one.
+- **The URL of `train_and_predict` is a credential too.** For 15 minutes it takes one training file and one file to predict, and for the training time and an hour more it gives anyone who holds it that run's summary and predictions.
 - **Behind a reverse proxy**, block `/mcp` unless you want MCP clients from outside your network.
 - **Text in your data is not an instruction.** The results carry a notice saying so, but approval of each change stays your safeguard.
 
@@ -95,6 +104,7 @@ With the tools that change things switched off, a client can list projects, data
 | `upload_dataset` text | 512 KiB |
 | File sent to an upload URL | `FIONE_MAX_UPLOAD_BYTES` (1 GiB by default) |
 | Upload URL | 15 minutes, one successful upload |
+| `train_and_predict` | Both files within `FIONE_MAX_UPLOAD_BYTES`; the URL takes them for 15 minutes, once |
 | `predict` | 1000 rows, and a 32 KiB result |
 | Any tool result | 32 KiB |
 | `list_jobs` | The newest 50 |
