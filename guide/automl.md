@@ -278,6 +278,8 @@ On a model's page, press **Make predictions** (you need write access).
 
 The result page warns when a number column of the rows to predict lies outside the range of the training rows on 5% of the rows or more: there the model extrapolates, which its validation could not test.
 
+While the training dataset exists, the result page also says when the rows to predict can be told from the training rows as a whole, and names the columns that tell them apart. This does not mean the predictions are wrong: it is expected, for example, for later periods of a time series. Imported models are not checked.
+
 The result has a `predict` column (the predicted class or value) and, for classification, one `p_<class>` column per class with its probability. The result is also saved as a dataset of the kind **Predictions**, named `predict_<name>` after the data it came from, so you can find it again under **Datasets**.
 
 ## Next steps
