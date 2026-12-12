@@ -90,8 +90,8 @@ With the tools that change things switched off, a client can list projects, data
 
 - **A token is you.** It has your role and your projects. Give a client that must not start jobs the token of a user who can only read (a viewer): write tools are then refused.
 - **Nothing is deleted.** No tool deletes a project, dataset, model or job.
-- **The URL of `train_and_predict` is a credential too.** For 15 minutes it takes one training file and one file to predict, and for the training time and an hour more it gives anyone who holds it that run's summary and predictions.
 - **An upload URL is a credential for 15 minutes.** Whoever holds it can add one dataset to that project, once. Fione hides it in its own logs; a reverse proxy's access log records it, so redact paths that start with `/api/v1/uploads/` and `/api/v1/runs/` there. Behind a proxy, set `FIONE_PUBLIC_URL` so the URL Fione hands out is the public one.
+- **The URL of `train_and_predict` is a credential too.** For 15 minutes it takes one training file and one file to predict, and for the training time and an hour more it gives anyone who holds it that run's summary and predictions.
 - **Behind a reverse proxy**, block `/mcp` unless you want MCP clients from outside your network.
 - **Text in your data is not an instruction.** The results carry a notice saying so, but approval of each change stays your safeguard.
 

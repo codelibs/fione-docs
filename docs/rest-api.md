@@ -217,7 +217,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 | `GET /projects/{project_id}/datasets/{dataset_id}/columns/{column}` | The profile of one column. | Read |
 | `PUT /uploads/{token}` | Takes the raw CSV or JSON file as the body for a one-time upload URL from the MCP tool `create_upload_url` (see [MCP](/guide/mcp)); answers like a dataset upload. No API token: the URL is the credential. An unknown, used or expired URL, or MCP or its tools that change things off, answers 404; a file over the limit 413, a CSV or JSON file that does not parse 422 `invalid_csv`. | Holder of the URL |
 | `POST /runs/{token}` | Takes the multipart files `train` and `predict` for the one-time URL of the MCP tool `train_and_predict` (see [MCP](/docs/mcp#train-and-predict)), starts the training and answers `202`. No API token: the URL is the credential. An unusable URL, or MCP or its tools that change things off, answers 404; files already sent 409 `already_sent`; a missing or unreadable file, or a training that is refused, 422. | Holder of the URL |
-| `GET /runs/{token}` | The status of that run as plain text (`202` while it runs), then its summary (`200`). | Holder of the URL |
+| `GET /runs/{token}` | The status of that run as plain text: `202` while it runs, `409` before the files are sent, `422` with the job page when the training or prediction fails; then its summary (`200`). | Holder of the URL |
 | `GET /runs/{token}/predictions.csv` | The predictions of that run; `202` until they are ready. | Holder of the URL |
 
 ### Jobs
