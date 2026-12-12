@@ -247,6 +247,11 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `GET /projects/{project_id}/models` | プロジェクトのモデルと指標。 | 読み取り |
 | `GET /models/{model_id}` | 設定、リーダーボード、試行、変数の重要度を含む 1 つのモデル。 | 読み取り |
 | `DELETE /models/{model_id}` | モデルを削除します。 | 書き込み |
+| `PATCH /models/{model_id}` | モデル名や説明を変更します(`name`、`description`。省いた項目はそのままです)。 | 書き込み |
+| `GET /projects/{project_id}/model-aliases` | `production` などのモデルの名前と、それぞれが指すモデル。 | 読み取り |
+| `PUT /projects/{project_id}/model-aliases/{name}` | 名前をモデル(`model_id`)に付けます。直前のモデルは `previous_model_id` です。 | 書き込み |
+| `POST /projects/{project_id}/model-aliases/{name}/revert` | 名前を直前のモデルに戻します(ない場合は `409`)。 | 書き込み |
+| `DELETE /projects/{project_id}/model-aliases/{name}` | 名前を削除します。 | 書き込み |
 | `GET /models/{model_id}/export` | 再びインポートできる zip としてのモデル。 | 読み取り |
 | `POST /projects/{project_id}/models/import` | エクスポートした zip をインポートします（multipart の `file`、任意で `trust_foreign`）。 | 管理者 |
 | `GET /models/{model_id}/serving` | [Fione Serving](/ja/docs/serving) のサービング用ファイル（zip）。 | 読み取り |
