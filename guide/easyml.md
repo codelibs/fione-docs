@@ -68,6 +68,8 @@ The **Prediction summary** opens with:
 
 If training hit an error, Fione keeps the best model it had by then and says so on this page; such a model gets at most 2 stars. Running again may help.
 
+**Keep a report.** **Download a report** at the foot of the summary saves one HTML file about the model: the columns of the training data and how each was used, the metrics and how they were measured, the training settings, the leaderboard, the importance of the inputs and the warnings of the training. It opens in a browser without the server, so it can be attached to a review or filed with the project.
+
 ## 6. Make predictions
 
 1. On the summary, press **Make predictions**. The page is **New prediction**.
