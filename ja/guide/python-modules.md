@@ -118,6 +118,9 @@ description: Fione 組み込みの Python モジュール（結合、計算列�
 | `lowrank_predict` | Low-rank projection (project) | `module_model_id`（`lowrank_train` の状態）、`error`、`output_columns` |
 | `isolation_train` | Isolation forest (train) | `columns`、`n_estimators`（初期値 100）、`sample_size`（初期値 256）、`seed`、`output_columns` |
 | `isolation_predict` | Isolation forest (score) | `module_model_id`（`isolation_train` の状態）、`output_columns` |
+| `uplift_train` | Uplift (train) | `target`、`treatment`、`columns`（空ならほかのすべての列）、`seed`、`output_columns` |
+| `uplift_predict` | Uplift (predict) | `module_model_id`（`uplift_train` の状態）、`output_columns` |
+| `uplift_curve` | Uplift curve | `score`、`treatment`、`target` |
 
 k-means と混合ガウス分布は `cluster` 列（0 からの番号）を追加します。`probability` を指定すると、混合ガウス分布はそのクラスターの確率の `cluster_probability` 列も追加します。低ランク分解は `component_1`、`component_2` などの列を追加します。`error` を指定すると、行と、成分から再構成した値との差の 2 乗和 `reconstruction_error` も追加します。結果にはこれらの列と、`output_columns` で指定した入力列だけが含まれます。`columns` が空のとき、`train` モジュールは数値列だけを読み、ID のように見える列と値が 1 つしかない列を除いて、読まなかった列の名前を通知で示します。それらを使うときは `columns` に列挙してください。欠損値は学習時の列の平均値で置き換えられます。選んだ列はすべて整数または浮動小数点の列（テキスト、日付、真偽値は不可）である必要があり、そうでないとジョブは失敗し、該当する列の名前が示されるので、数値列を `columns` に列挙してください。`nmf` には 0 以上の値が必要です。`gmm_train` は最大 200,000 行（サンプル。そのあとすべての行を割り当てます）で学習し、`power_transform`（Yeo-Johnson）で各列を正規分布に近づけてから学習することもできます。各クラスターの行数と当てはまりの BIC（同じ列で `n_components` を変えた実行どうしを比べるとき、小さいほど良い値）を通知に残します。`full` の混合は、`n_components` と列数の 2 乗の積が 250,000 を超えると受け付けません。`diag` にするか列を減らしてください。`predict` モジュールは、同じプロジェクトにある、対応する `train` モジュールの状態だけを受け付けます。
 
@@ -136,6 +139,14 @@ k-means と混合ガウス分布は `cluster` 列（0 からの番号）を追�
 ### 施策の効果を予測する（アップリフト） {#uplift}
 
 施策を行った行と行わなかった行（できればランダムに分けたもの）と、それぞれの結果が必要です。
+
+数値列とテキスト列なら、組み込みの 3 つのモジュールでできます。
+
+- `uplift_train` は、結果（`target`: 1 と 0、または数値）と、施策の有無の列（`treatment`: 1 と 0）を指定します。施策を行った行と行わなかった行から別々のモデルを学習し、各行に `uplift`、`outcome_if_treated`、`outcome_if_not` を付けます。学習に使った行は、その行を学習していないモデルで採点します。ID の列と、施策の後に記録された列は `columns` に入れないでください。各群は 20 行以上必要です。
+- `uplift_predict` は、そのモデルでほかの行を採点します。
+- `uplift_curve` は、テストの行で順位付けの良さを測ります。`score` に順位付けする列を、あわせて `treatment` と `target` を指定します。上位 1 % ごとに `uplift`、`qini`（未実施の割合を超えて得られた結果の数）、`qini_random` を返し、ジョブの通知に AUUC と Qini 係数を示します。ランダムな順なら 0 で、順位付けが良いほど大きくなります。学習に使った行で測るときは、`uplift_train` の `output_columns` で `treatment` と `target` を結果に残します。
+
+モジュールを使わない場合は、学習 1 回と予測 2 回でできます。入力の列の種類は問いません。
 
 1. `calc` で 0/1 の列を作ります（`group == "email"` を `treated` にするなど）。
 2. `treated` を入力の 1 つにして、結果を予測する学習をします。フラグの元の列と、施策の後に記録された列は入力から外します。
