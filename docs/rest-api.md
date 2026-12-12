@@ -169,6 +169,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 |---|---|---|
 | `GET /health` | Liveness: `{"status": "ok", "version": "..."}`. | Anyone, no token |
 | `GET /system/status` | Version, image tag, storage kind, job runner state, queued and running job counts, and the language model's status. | Signed in |
+| `GET /system/history` | The [operation history](/guide/users-sharing#operation-history), newest first: `{"total": n, "items": [...]}`. `limit` (1 to 1000, default 50) and `offset` select the rows. | Administrator |
 
 ### Authentication
 

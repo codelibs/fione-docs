@@ -169,6 +169,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 |---|---|---|
 | `GET /health` | 稼働確認: `{"status": "ok", "version": "..."}` | 誰でも（トークン不要） |
 | `GET /system/status` | バージョン、イメージタグ、ストレージの種類、ジョブランナーの状態、待機中・実行中のジョブ数、言語モデルの状態。 | ログイン済み |
+| `GET /system/history` | [操作履歴](/ja/guide/users-sharing#operation-history)を新しい順に返します: `{"total": n, "items": [...]}`。`limit`（1〜1000、既定 50）と `offset` で範囲を指定します。 | 管理者 |
 
 ### 認証
 
