@@ -288,6 +288,8 @@ The result page warns when a number column of the rows to predict lies outside t
 
 The result has a `predict` column (the predicted class or value) and, for classification, one `p_<class>` column per class with its probability. The result is also saved as a dataset of the kind **Predictions**, named `predict_<name>` after the data it came from, so you can find it again under **Datasets**.
 
+When the data to predict holds the column to predict too, the prediction is also scored: the result page shows each metric on these rows next to the one of the cross-validation, with the rows compared and the rows left out for having no usable value. The job's result carries them as `scores`. Use rows the model did not learn from; scores on training rows are far too good.
+
 ## Next steps
 
 - [Model explanations](/guide/explanations): diagnostics, importance, partial dependence, contributions and leak warnings.
