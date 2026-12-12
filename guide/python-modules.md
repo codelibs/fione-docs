@@ -142,9 +142,9 @@ You need rows where the action was given to some and not to others (at random, i
 
 With number and text columns, three built-in modules do it:
 
-- `uplift_train` takes the outcome (`target`: 1 and 0, or a number) and the column saying who got the action (`treatment`: 1 and 0). It learns one model from the rows with the action and one from the others, and gives each row `uplift`, `outcome_if_treated` and `outcome_if_not`; a training row is scored by models that did not learn from it. Leave identifiers and every column recorded after the action out of `columns`. Each group needs 20 rows or more.
+- `uplift_train` takes the outcome (`target`: 1 and 0, or a number) and the column saying who got the action (`treatment`: 1 and 0). It learns one model from the rows with the action and one from the others, and gives each row `uplift`, `outcome_if_treated` and `outcome_if_not`; a training row is scored by models that did not learn from it. Leave identifiers and every column recorded after the action out of `columns`. Inputs are numbers, or text with at most 1,000 values. Each group needs 20 rows or more.
 - `uplift_predict` scores other rows with those models.
-- `uplift_curve` measures a ranking on rows of the test: `score` is the column to rank by, with `treatment` and `target`. For each 1 % of the rows ranked first it gives `uplift`, `qini` (the outcomes gained over the untreated rate) and `qini_random`, and the job's notice gives the AUUC and the Qini coefficient: 0 for random order, higher for a better ranking. To measure the training rows, keep `treatment` and `target` in the result of `uplift_train` with `output_columns`.
+- `uplift_curve` measures a ranking on rows of the test: `score` is the column to rank by, with `treatment` and `target`. For each 1 % of the rows ranked first it gives `uplift`, `qini` (the outcomes gained over the untreated rate) and `qini_random`, and the job's notice gives the AUUC and the Qini coefficient: 0 for random order, higher for a better ranking. Each group needs 20 rows or more here too, and `uplift` and `qini` are 0 while the rows ranked first hold none of one group. To measure the training rows, keep `treatment` and `target` in the result of `uplift_train` with `output_columns`.
 
 Without the modules, one training and two predictions do it, with any kind of input column:
 
