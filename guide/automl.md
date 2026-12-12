@@ -248,6 +248,8 @@ Explanation jobs, which are queued after each training (unless the server is set
 
 **Models** lists every model trained or imported in the project: its name, a rating of 1 to 5 stars, the type (classification or regression), the best algorithm, the main score, why training stopped (**The maximum run time was reached**, **Enough models were tried**, **The models stopped getting better**, **Training was stopped** or **An error ended training early**), and when it was trained, with a link to its job. The list is ordered by rating, then newest first, because the scores of different models use different measures. With write access you can delete a model: it can no longer predict, while predictions already made are kept. Below the list, a chart compares the models of each type. See [EasyML](/guide/easyml) for how the rating is calculated.
 
+With two or more models, **Compare two models** shows two of them side by side: their scores, with the better one marked and the change from the first to the second, the training settings that differ, and the input columns that only one of them uses. It warns when the models were trained on different data. Models that make different kinds of prediction, or predict different columns, have no scores side by side.
+
 ![The model list](./img/models.png)
 
 A model's page has these tabs:
