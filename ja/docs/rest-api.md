@@ -254,7 +254,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `POST /projects/{project_id}/model-aliases/{name}/revert` | 名前を直前のモデルに戻します(ない場合は `409`)。 | 書き込み |
 | `DELETE /projects/{project_id}/model-aliases/{name}` | 名前を削除します。 | 書き込み |
 | `GET /models/{model_id}/export` | 再びインポートできる zip としてのモデル。 | 読み取り |
-| `GET /models/{model_id}/export/mlflow` | モデルの [MLflow モデルディレクトリ](/ja/guide/automl#export-mlflow)が入った zip。 | 読み取り |
+| `GET /models/{model_id}/export/mlflow` | モデルの [MLflow モデルディレクトリ](/ja/guide/automl#export-mlflow)が入った zip(テキストの埋め込みを使ったモデルと、ファイルが検証を通らないモデルは `409`)。 | 読み取り |
 | `POST /projects/{project_id}/models/import` | エクスポートした zip をインポートします（multipart の `file`、任意で `trust_foreign`）。 | 管理者 |
 | `GET /models/{model_id}/serving` | [Fione Serving](/ja/docs/serving) のサービング用ファイル（zip）。 | 読み取り |
 | `GET /models/{model_id}/serving/info` | サービング用ファイルを動かすコマンド、呼び出し例、zip に含まれるファイル。 | 読み取り |
