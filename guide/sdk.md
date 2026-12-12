@@ -137,6 +137,9 @@ The result has a `predict` column with the predicted value or class and, for cla
 | `models(project_id)` | A DataFrame with one row per model of the project. |
 | `model(model_id)` | One model with its metrics, configuration, leaderboard and variable importance. |
 | `leaderboard(model_id)` | A DataFrame, one row per model AutoML tried, best first. |
+| `update_model(model_id, name=None, description=None)` | The renamed or described model. |
+| `set_model_alias(project_id, name, model_id)`, `model_aliases(project_id)` | A name such as `production` pointed at a model (with the `previous_model_id`), or all the project's names. |
+| `revert_model_alias(project_id, name)`, `delete_model_alias(project_id, name)` | The name back at the model it left, or nothing. |
 
 ## Modules
 
