@@ -250,7 +250,9 @@ Explanation jobs, which are queued after each training (unless the server is set
 
 With two or more models, **Compare two models** shows two of them side by side: their scores, with the better one marked and the change from the first to the second, the training settings that differ, and the input columns that only one of them uses. It warns when the models were trained on different data. Models that make different kinds of prediction, or predict different columns, have no scores side by side.
 
-On a model's page, **Names and description** gives the model a name such as `production`. A name points at one model of the project: setting it on another model moves it, and **Go back to model** returns it to the one it left. A program looks up which model a name points at and predicts with that model's id. The same card renames the model and describes it. With the REST API, the names are under `/api/v1/projects/{project_id}/model-aliases`.
+On a model's page, **Names and description** gives the model a name such as `production`. A name points at one model of the project: setting it on another model moves it, and **Go back to model** returns it to the one it left. A program can predict with the name instead of a model id (`model_alias`), so it need not change when the name moves to another model that reads the same columns. The same card renames the model and describes it. With the REST API, the names are under `/api/v1/projects/{project_id}/model-aliases`.
+
+**Train again**, on the same page, trains on the training data you choose with the settings this model was trained with. The new model shows which model its settings were taken from. No name moves: compare the two models, then move the name when you are ready. With the REST API, this is `POST /api/v1/models/{model_id}/retrain`.
 
 ![The model list](./img/models.png)
 

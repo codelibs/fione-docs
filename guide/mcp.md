@@ -80,7 +80,8 @@ There are two ways, by how many rows you have.
 - `wait_for_job` waits at most `timeout_secs` (10 by default, 15 at most) and returns the job's state with `done`. A long training takes many calls; that is expected.
 - `get_job` shows a job once without waiting, `list_jobs` the newest 50 jobs of the projects the token's user can read, optionally of one project or one status (jobs that belong to no project are not listed), and `get_training_events` what a training is doing.
 - `cancel_job` stops a queued or running job in a project the token's user can write to. It does not delete anything.
-- `set_model_alias` points a name such as `production` at a model of a project the token's user can write to; the model that had it is kept to go back to. `list_models` shows each model's names and description.
+- `set_model_alias` points a name such as `production` at a model of a project the token's user can write to; the model that had it is kept to go back to. `list_models` shows each model's names and description, and `predict` and `start_batch_predict` take `model_alias` instead of `model_id`.
+- `retrain_model` trains on another training dataset with the settings a model was trained with, and leaves every name where it is.
 - A job's message is not sent over MCP. The status and `get_training_events` (the kind, model family and exception type of each event, without its message text) tell what happened.
 
 ## Looking at projects you already have
