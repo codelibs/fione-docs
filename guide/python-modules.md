@@ -155,6 +155,24 @@ Without the modules, one training and two predictions do it, with any kind of in
 
 The validation scores say how well the outcome is predicted, not the effect: check the effect on rows held out of the test.
 
+### Comparing predictions between groups {#fairness}
+
+To see whether predictions differ between groups (by sex, age band or region, say), run **Fairness by group** (`fairness`) on a file of predictions. A batch prediction keeps the input columns, so the column to compare by can be one the model was never given. To compare errors too, keep the column of true answers in the rows you predict, and use rows the model did not learn from.
+
+| Parameter | |
+|---|---|
+| `group` | the column to compare by |
+| `prediction` | the column of predictions (`predict`) |
+| `target` | the true answers (optional) |
+| `positive` | the class to look at; without it the columns are read as numbers |
+
+Each group gets one row, with its `rows` and their `share` of all rows, and:
+
+- For a class: `selection_rate`, the share predicted `positive`, and `ratio_to_highest`, that rate divided by the highest group's. With `target`, also `actual_rate`, `true_positive_rate`, `false_positive_rate` and `accuracy`.
+- For a number: `mean_prediction`, and with `target` also `mean_actual`, `mean_error` (prediction less truth) and `rmse`.
+
+Rows without a group form a group of their own, and a group of fewer than 30 rows is marked `few_rows`, since its figures may well be chance. A column of more than 100 groups (an age, say) has to be put into fewer classes first. A difference between groups is a reason to look closer, not proof of unfair treatment, and similar figures do not prove fair treatment either.
+
 ### Predicting a distribution {#distribution}
 
 Predict whole-number bins as classes: add the bin with `calc` (such as `clip(floor(days), 0, 30)`; each bin needs two training rows or more), set **Prediction type** to classification, and leave the original column out of the inputs. Adding up the `p_` columns from the lowest bin gives the probability that the outcome is at most each bin.
