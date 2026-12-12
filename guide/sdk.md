@@ -129,7 +129,7 @@ The result has a `predict` column with the predicted value or class and, for cla
 |---|---|
 | `projects()`, `project(project_id)`, `create_project(name)` | The projects you can see, one project, or a new project (dicts). |
 | `datasets(project_id)`, `dataset(project_id, dataset_id)` | The datasets of a project, or one dataset with its column schema. |
-| `upload(project_id, data, name, type="train")` | The new dataset. |
+| `upload(project_id, df, name, type="train")` | The new dataset. |
 | `read(project_id, dataset_id)` | The dataset as a DataFrame. |
 | `preview(project_id, dataset_id, rows=50)` | The first rows (at most 200) as `{"columns": ..., "rows": ...}`. |
 | `profile(project_id, dataset_id)`, `column_profile(project_id, dataset_id, column)` | Statistics, histograms and correlations of the dataset, or the profile of one column. |

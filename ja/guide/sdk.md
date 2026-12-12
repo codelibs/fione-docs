@@ -129,7 +129,7 @@ Web アプリの学習画面にも同じ設定があります（[AutoML 画面](
 |---|---|
 | `projects()`、`project(project_id)`、`create_project(name)` | 見られるプロジェクト一覧、1 つのプロジェクト、新しいプロジェクト（辞書）。 |
 | `datasets(project_id)`、`dataset(project_id, dataset_id)` | プロジェクトのデータセット一覧、または列のスキーマ付きの 1 つのデータセット。 |
-| `upload(project_id, data, name, type="train")` | 新しいデータセット。 |
+| `upload(project_id, df, name, type="train")` | 新しいデータセット。 |
 | `read(project_id, dataset_id)` | データセットの DataFrame。 |
 | `preview(project_id, dataset_id, rows=50)` | 先頭の行（最大 200）を `{"columns": ..., "rows": ...}` の形で。 |
 | `profile(project_id, dataset_id)`、`column_profile(project_id, dataset_id, column)` | データセットの統計量・ヒストグラム・相関、または 1 列のプロファイル。 |
