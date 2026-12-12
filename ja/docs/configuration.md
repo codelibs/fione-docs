@@ -49,6 +49,7 @@ Compose 構成で `docker/.env` が効くのは、[Compose の変数](#compose-�
 | `FIONE_TRUST_PROXY` | `false` | クライアントアドレスとホストを `X-Forwarded-For` / `X-Forwarded-Host` から取ります (最後の値、つまりプロキシが追加した値)。 | これらのヘッダーを付けるリバースプロキシの背後でのみ `true`。 |
 | `FIONE_SETUP_TOKEN` | 未設定 | 最初の管理者を作成するトークン (16 文字以上)。未設定のときは Fione が生成し、管理者ができるまで起動のたびにログへ出力します。 | 自分で決めたいとき (`docker/.env`)。 |
 | `FIONE_PUBLIC_URL` | 未設定 | ブラウザから見た Fione 自身のオリジン (`scheme://host[:port]`、パスなし)。例: `https://fione.example.com`。MCP エンドポイントは、ブラウザからのリクエスト (`Origin`) をこのオリジンと `localhost`、`127.0.0.1`、`[::1]` からのものだけ受け付けます。 | ブラウザ上の MCP クライアントが別のアドレスで Fione に接続するとき。TLS プロキシの背後では `https` のオリジンを指定してください。Fione には分かりません。また、MCP クライアントが受け取る一度だけの URL (`create_upload_url`、`train_and_predict`) のアドレスにもなります。未設定のときはリクエストの `Host` が使われ (`FIONE_TRUST_PROXY` の影響は受けません)、リバースプロキシが内部の名前に書き換えていることがよくあります。 |
+| `FIONE_HISTORY_RETENTION_DAYS` | `365` | [操作履歴](/ja/guide/users-sharing#operation-history)を保存する日数。1 以上。これより古い行は、次の行を書き込むときに削除されます。 | 保存期間を長くする、または短くするとき。 |
 
 ### アシスタント (言語モデル) と MCP
 
@@ -56,7 +57,6 @@ Compose 構成で `docker/.env` が効くのは、[Compose の変数](#compose-�
 
 | 変数 | 既定値 | 内容 | 変更する場面 |
 |---|---|---|---|
-| `FIONE_HISTORY_RETENTION_DAYS` | `365` | [操作履歴](/ja/guide/users-sharing#operation-history)を保存する日数。1 以上。これより古い行は、次の行を書き込むときに削除されます。 | 保存期間を長くする、または短くするとき。 |
 | `FIONE_LLM_PROVIDER` | `none` | `none` ではアシスタントはオフです。どのページにもチャット、コメント、リンクは表示されず、`FIONE_LLM_BASE_URL`、`FIONE_LLM_MODEL`、`FIONE_LLM_API_KEY`、`FIONE_LLM_EXTRA_BODY`、`FIONE_LLM_AUTO_PULL=true` は起動時に拒否されます。MCP と Fione のほかの機能には不要です。Ollama サーバーなら `ollama` (思考の出力は、`FIONE_LLM_EXTRA_BODY` で指定しない限りオフ)、Anthropic API 経由の Claude なら `claude` (`FIONE_LLM_API_KEY` が必要で、Claude 5 ファミリーのモデル向けに作られています)。 | アシスタントを使うとき (`ollama` か `claude`)。 |
 | `FIONE_LLM_BASE_URL` | プロバイダーの既定値 | 言語モデルのサーバー。`http(s)://host[:port][/path]` で、認証情報・クエリ・フラグメントは付けられません。`ollama` と `claude` では空にはならず、未設定または空なら `ollama` では `http://host.docker.internal:11434/v1` (ホスト上の Ollama アプリ)、`claude` では `https://api.anthropic.com` です。`ollama` では `/v1` で終わる必要があります (Fione は `<ベース URL>/chat/completions` を呼びます)。`claude` では `<ベース URL>/v1/messages` を呼びます。Fione 自身の `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY`、`NO_PROXY` はこの通信にも適用されます。Docker の外で Fione を動かすときは、既定の `host.docker.internal` を `http://localhost:11434/v1` に置き換えてください。 | 別の場所の Ollama や、Anthropic API の前に置いたプロキシ・ゲートウェイを使うとき。 |
 | `FIONE_LLM_API_KEY` | 未設定 | サーバーのキー (表示可能な ASCII 文字)。`claude` では必須 (なければ Fione は起動しません) で、`x-api-key` として送られます。`ollama` では任意で、`Authorization: Bearer <キー>` として送られます。ログにも画面にも出ず、設定したホストにだけ送られます。 | `claude` を使うとき、またはキーを求めるプロキシの背後の Ollama を使うとき。 |

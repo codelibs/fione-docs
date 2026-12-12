@@ -77,7 +77,7 @@ Open the account menu and choose **Operation history**. It lists, newest first:
 
 Each row shows the time, the user, the way in (web UI, REST API or MCP), the operation (the REST route or the tool name), the project, the ids or arguments, and the result. File contents and rows of data are not stored. The history is kept for 365 days by default (`FIONE_HISTORY_RETENTION_DAYS`), and stays when a user or a project is deleted. A script can read it with [`GET /api/v1/system/history`](/docs/rest-api).
 
-It does not list reads and downloads through the web UI or the REST API, refused sign-ins, predictions of Fione Serving, or what a job does after it is queued.
+It does not list reads and downloads through the web UI, the REST API or a one-time URL, refused sign-ins, predictions of Fione Serving, or what a job does after it is queued.
 
 ## Share a project
 
