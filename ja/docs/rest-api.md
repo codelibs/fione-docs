@@ -211,7 +211,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `GET /projects/{project_id}/datasets` | プロジェクトのデータセット一覧。 | 読み取り |
 | `POST /projects/{project_id}/datasets` | multipart の `name`、`type`、`file` で CSV、JSON、Excel (`.xlsx`)、Parquet のファイルをアップロードします。gzip で圧縮したままでも送れます。[文書や画像の ZIP](/ja/guide/zip-uploads)も送れます（ZIP では、`skipped` に読まなかったファイルの件数が理由ごとに入ります）。画像の ZIP には `202` と `job_id` を返し、終了したジョブの結果に `dataset_id` があります。 | 書き込み |
 | `GET /projects/{project_id}/database-connections` | プロジェクトで使える[データベース接続](/ja/guide/database-import)の名前。 | 書き込み |
-| `GET /projects/{project_id}/datasets/{dataset_id}` | 列の `schema` つきの 1 つのデータセット。 | 読み取り |
+| `GET /projects/{project_id}/datasets/{dataset_id}` | 列の `schema`、指紋 `digest`、作成元 `source` つきの 1 つのデータセット ([データの来歴](/ja/guide/automl#lineage)を参照)。 | 読み取り |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | データセットを削除します。 | 書き込み |
 | `GET /projects/{project_id}/datasets/{dataset_id}/download` | UTF-8 の CSV としてのデータセット。 | 読み取り |
 | `GET /projects/{project_id}/datasets/{dataset_id}/preview?rows=50` | 先頭の行（最大 200）を `{"columns": [...], "rows": [[...]]}` の形で。 | 読み取り |
