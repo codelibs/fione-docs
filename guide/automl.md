@@ -244,6 +244,10 @@ A job's page shows its status, a progress bar and the elapsed time; for a traini
 
 Explanation jobs, which are queued after each training (unless the server is set not to, see [Configuration](/docs/configuration)), appear in this list but not in the recent jobs on the project's overview page.
 
+## Try other values {#what-if}
+
+On the summary of a model, **Change one row's values and see the prediction** opens a form that starts with a row of the training data (**Start from row** picks another). Change some values and press **Predict**: the page shows the prediction of the row as it is beside the one of your values, with the class probabilities. An empty field is a gap. It tells what the model does with those values, not what changing them in the world would cause.
+
 ## Models, leaderboards and scores {#models}
 
 **Models** lists every model trained or imported in the project: its name, a rating of 1 to 5 stars, the type (classification or regression), the best algorithm, the main score, why training stopped (**The maximum run time was reached**, **Enough models were tried**, **The models stopped getting better**, **Training was stopped** or **An error ended training early**), and when it was trained, with a link to its job. The list is ordered by rating, then newest first, because the scores of different models use different measures. With write access you can delete a model: it can no longer predict, while predictions already made are kept. Below the list, a chart compares the models of each type. See [EasyML](/guide/easyml) for how the rating is calculated.
