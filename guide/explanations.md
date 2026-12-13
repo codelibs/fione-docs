@@ -81,7 +81,7 @@ When you open the result of a prediction, a card, **Why these predictions**, exp
 
 ### In batch predictions
 
-Tick **Explain each prediction** on the prediction form (`include_contributions` in the API). The result gains a `contrib_<column>` column for each input of the model, then `contrib_bias`, the average prediction (`contrib_bias_2` when an input is named `bias`). If an input column of your own file has the name of one of these columns, your column is kept as `input_<name>`. The result page previews the first 20 contribution columns; the download has all of them.
+Tick **Explain each prediction** on the prediction form (`include_contributions` in the API). The result gains a `contrib_<column>` column for each input of the model, then `contrib_bias`, the average prediction (`contrib_bias_2` when an input is named `bias`). After them, `reason_1` to `reason_3` name the three inputs that moved the row most (fewer for a model with fewer inputs), each with its contribution in `reason_<i>_effect`. If an input column of your own file has the name of one of these columns, your column is kept as `input_<name>`. The result page previews the first 20 contribution columns; the download has all of them.
 
 This is much slower than a plain prediction and is limited to 100,000 rows. Each row gains one number column per input plus one, so a very wide model makes a very large file. See [AutoML screens](/guide/automl#batch-predictions) for the prediction form.
 

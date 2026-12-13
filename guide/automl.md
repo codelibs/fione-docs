@@ -15,7 +15,7 @@ In the detailed view a project's menu also shows **Models** and **Jobs**, in add
 
 ## Look at your data {#data-analysis}
 
-Open **Datasets** in the project. Upload a CSV or JSON file (see [Installation](/guide/installation) for the formats) with **Upload a dataset** and choose the **Kind of data**:
+Open **Datasets** in the project. Upload a CSV, JSON, Excel or Parquet file (see [Installation](/guide/installation) for the formats) with **Upload a dataset** and choose the **Kind of data**:
 
 ![A dataset with its column statistics and charts](./img/dataset.png)
 
@@ -115,6 +115,14 @@ A metric that does not fit the prediction type or the values of the column to pr
 - MAPE and RMSPE weight each row by its share of the error, with a notice.
 - Balanced log loss delivers probabilities shifted to equal class priors; **Adjust for class sizes** is then ignored.
 - Quadratic weighted kappa of rounded predictions, on whole-number values with 3 to 50 different values, fits cut points so that the predictions are whole ratings.
+
+### Models and rows
+
+- **Algorithms to leave out**: the checked ones are not searched. At least one must remain; `TextEmbedding` counts only when a language-model backend is set.
+- **Row weight column**: a column of numbers of 0 or more that says how much each row counts, in training and in the scores (2: as two rows; 0: not at all). The column is not used as an input. A validation row counts in the scores about as often as its weight over the mean weight, so a row of far less than the mean may count in none and then has no kept prediction. It cannot be used together with extra training data.
+- **Prediction never falls as these rise** / **Prediction never rises as these rise**: monotone constraints on number columns, for a regression or two classes (there, on the probability of the class that comes second when the two names are sorted). Only the boosting models that hold to them (LightGBM, XGBoost, CatBoost) are searched and no derived feature is added, so the score can be lower.
+
+Scripts set these with `exclude_algorithms` (or `algorithms`, to name the only ones to search; one of the two at most), `weight_column` and `monotone_constraints`, such as `{"price": -1, "quality": 1}`. The algorithm names are `Linear`, `LightGBM`, `XGBoost`, `CatBoost`, `RandomForest`, `ExtraTrees`, `DeepLearning` and `TextEmbedding`.
 
 ### What to keep
 
@@ -244,6 +252,14 @@ A job's page shows its status, a progress bar and the elapsed time; for a traini
 
 Explanation jobs, which are queued after each training (unless the server is set not to, see [Configuration](/docs/configuration)), appear in this list but not in the recent jobs on the project's overview page.
 
+## Try other values {#what-if}
+
+On the summary of a model, **Change one row's values and see the prediction** opens a form that starts with a row of the training data (**Start from row** picks another). Change some values and press **Predict**: the page shows the prediction of the row as it is beside the one of your values, with the class probabilities. An empty field is a gap. It tells what the model does with those values, not what changing them in the world would cause.
+
+## See the model as rules {#rules}
+
+On the summary of a model, **See roughly how the model decides** shows a small tree of at most three questions, fitted to what the model predicts for up to 2,000 rows of its training data. Each end of the tree gives a prediction, how many rows reach it and, for classification, the share of them the model puts in that class. Above the tree, the page says how often the rules agree with the model (for a number, how much of the difference between predictions they explain), measured on rows the tree was not made from. Read them as a sketch, and more cautiously the lower that figure is. Dates and columns of over 20 different values that are not numbers are left out and named.
+
 ## Models, leaderboards and scores {#models}
 
 **Models** lists every model trained or imported in the project: its name, a rating of 1 to 5 stars, the type (classification or regression), the best algorithm, the main score, why training stopped (**The maximum run time was reached**, **Enough models were tried**, **The models stopped getting better**, **Training was stopped** or **An error ended training early**), and when it was trained, with a link to its job. The list is ordered by rating, then newest first, because the scores of different models use different measures. With write access you can delete a model: it can no longer predict, while predictions already made are kept. Below the list, a chart compares the models of each type. See [EasyML](/guide/easyml) for how the rating is calculated.
@@ -297,6 +313,8 @@ On a model's page, press **Make predictions** (you need write access).
 The result page warns when a number column of the rows to predict lies outside the range of the training rows on 5% of the rows or more: there the model extrapolates, which its validation could not test.
 
 The result has a `predict` column (the predicted class or value) and, for classification, one `p_<class>` column per class with its probability. The result is also saved as a dataset of the kind **Predictions**, named `predict_<name>` after the data it came from, so you can find it again under **Datasets**.
+
+When the data to predict holds the column to predict too, the prediction is also scored: the result page shows each metric on these rows next to the one of the cross-validation, with the rows compared and the rows left out for having no usable value. The job's result carries them as `scores`. Use rows the model did not learn from; scores on training rows are far too good. No scores are given for a dataset the model was trained on. A model trained with a weight column weights the scores by that column when the data holds it with a number of 0 or more on every row. A cross-validation value measured in another way (weighted rows and data without the weight column, or a rating given by cut points) is not shown next to them.
 
 ## Next steps
 
