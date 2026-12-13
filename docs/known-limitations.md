@@ -26,7 +26,7 @@ What Fione does not do, or does with a catch, grouped by topic. Read the section
 - **Uploaded Python modules are not sandboxed.** They run in the job worker with the server's privileges and can read its secret key and environment. Only administrators can upload them, after confirming a warning. Built-in modules are not affected.
 - **Replacing a module affects queued jobs.** A job that is still waiting runs the module's source as it is when the job starts, not as it was when the job was queued.
 - **Error messages shown to non-administrators lose file paths, but not URLs or host names** (for example `seaweedfs:8333` in a storage error).
-- **CSV downloads are not protected against spreadsheet formula injection.** A cell starting with `=` is written as it is; spreadsheets may evaluate it.
+- **CSV downloads keep values as they are for programs.** A download in the browser (signed in, not with a token) puts a `'` before a text or column name that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (plain signed numbers excepted), so that a spreadsheet does not run it as a formula. Downloads with an API token (the SDK among them) and the predictions of `train_and_predict` are unchanged: do not open those in a spreadsheet when the data comes from people you do not trust.
 - **The first-administrator setup token is in the log** until an administrator exists, unless you set `FIONE_SETUP_TOKEN`. Create the administrator soon after the first start.
 - **The S3 credentials are visible** in the containers' environment (`docker inspect`, `docker exec`) to anyone who can use Docker on the host.
 
