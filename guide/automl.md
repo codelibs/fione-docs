@@ -121,8 +121,9 @@ A metric that does not fit the prediction type or the values of the column to pr
 - **Algorithms to leave out**: the checked ones are not searched. At least one must remain; `TextEmbedding` counts only when a language-model backend is set.
 - **Row weight column**: a column of numbers of 0 or more that says how much each row counts, in training and in the scores (2: as two rows; 0: not at all). The column is not used as an input. A validation row counts in the scores about as often as its weight over the mean weight, so a row of far less than the mean may count in none and then has no kept prediction. It cannot be used together with extra training data.
 - **Prediction never falls as these rise** / **Prediction never rises as these rise**: monotone constraints on number columns, for a regression or two classes (there, on the probability of the class that comes second when the two names are sorted). Only the boosting models that hold to them (LightGBM, XGBoost, CatBoost) are searched and no derived feature is added, so the score can be lower.
+- **Each input on its own (additive model)**: no two inputs meet in the model, so it is a sum of one curve per input (in log-odds for classes, in log(1 + value) with a log target), and no input changes how another acts on that sum. The **Explain** tab draws predictions, not the sum: for classes, for a log target, or where a prediction is kept from going below 0 or rounded, the curve of an input can still differ from row to row. Only LightGBM is searched, no derived feature is added, and with classes the one best model is kept in place of an ensemble, so the score can be lower.
 
-Scripts set these with `exclude_algorithms` (or `algorithms`, to name the only ones to search; one of the two at most), `weight_column` and `monotone_constraints`, such as `{"price": -1, "quality": 1}`. The algorithm names are `Linear`, `LightGBM`, `XGBoost`, `CatBoost`, `RandomForest`, `ExtraTrees`, `DeepLearning` and `TextEmbedding`.
+Scripts set these with `exclude_algorithms` (or `algorithms`, to name the only ones to search; one of the two at most), `weight_column`, `monotone_constraints`, such as `{"price": -1, "quality": 1}`, and `additive`. The algorithm names are `Linear`, `LightGBM`, `XGBoost`, `CatBoost`, `RandomForest`, `ExtraTrees`, `DeepLearning` and `TextEmbedding`.
 
 ### What to keep
 
@@ -266,6 +267,10 @@ On the summary of a model, **See roughly how the model decides** shows a small t
 
 With two or more models, **Compare two models** shows two of them side by side: their scores, with the better one marked and the change from the first to the second, the training settings that differ, and the input columns that only one of them uses. It warns when the models were trained on different data. Models that make different kinds of prediction, or predict different columns, have no scores side by side.
 
+On a model's page, **Names and description** gives the model a name such as `production`. A name points at one model of the project: setting it on another model moves it, and **Go back to model** returns it to the one it left. A program can predict with the name instead of a model id (`model_alias`), so it need not change when the name moves to another model that reads the same columns. The same card renames the model and describes it. With the REST API, the names are under `/api/v1/projects/{project_id}/model-aliases`.
+
+**Train again**, on the same page, trains on the training data you choose with the settings this model was trained with. The new model shows which model its settings were taken from. No name moves: compare the two models, then move the name when you are ready. With the REST API, this is `POST /api/v1/models/{model_id}/retrain`.
+
 ![The model list](./img/models.png)
 
 A model's page has these tabs:
@@ -285,6 +290,18 @@ The cross-validation scores are slightly optimistic; data held back from trainin
 
 **Import a model** on the **Models** page (administrators only) adds a zip made by **Export** (one model; unpack an **Export all models** zip and import its `model-<id>.zip` files one by one), from this or another Fione installation, to the project. A model file can run code on the server when it is loaded, so Fione loads only models whose signature was made by this installation. For a model from another installation, an administrator who knows where the file comes from can tick **Trust a model from another Fione installation**. The model is then marked **Imported, unverified**, and the web pages do not open it to explain it; only an explanation job can. An export may be at most 512 MiB.
 
+### Use a model in MLflow {#export-mlflow}
+
+**Export (MLflow)** on a model's page downloads a zip holding an MLflow model directory, with the code that predicts, the model files and the server's Python and library versions. It loads without Fione installed:
+
+```bash
+unzip churn-1.zip
+pip install -r churn-1/requirements.txt   # with the Python version in churn-1/MLmodel
+mlflow models serve -m churn-1 --env-manager local -p 5000
+```
+
+`mlflow.pyfunc.load_model("churn-1")` loads it in Python. Give it a table with the model's input columns; it returns `predict` and, for classification, `p_<class>`. It has no signature, and LightGBM needs the system's OpenMP library. Loading a model runs code from the directory, so load only exports you made or trust. The directory cannot be imported back into Fione; use **Export** for that. A model trained with a text embedding backend is not offered for this download.
+
 ## Batch predictions {#batch-predictions}
 
 On a model's page, press **Make predictions** (you need write access).
@@ -299,6 +316,8 @@ The result page warns when a number column of the rows to predict lies outside t
 While the training dataset exists, the result page also says when the rows to predict can be told from the training rows as a whole, and names the columns that tell them apart. This does not mean the predictions are wrong: it is expected, for example, for later periods of a time series. Batches of fewer than 100 rows and imported models are not checked.
 
 The result has a `predict` column (the predicted class or value) and, for classification, one `p_<class>` column per class with its probability. The result is also saved as a dataset of the kind **Predictions**, named `predict_<name>` after the data it came from, so you can find it again under **Datasets**.
+
+When the data to predict holds the column to predict too, the prediction is also scored: the result page shows each metric on these rows next to the one of the cross-validation, with the rows compared and the rows left out for having no usable value. The job's result carries them as `scores`. Use rows the model did not learn from; scores on training rows are far too good. No scores are given for a dataset the model was trained on. A model trained with a weight column weights the scores by that column when the data holds it with a number of 0 or more on every row. A cross-validation value measured in another way (weighted rows and data without the weight column, or a rating given by cut points) is not shown next to them.
 
 ## Next steps
 

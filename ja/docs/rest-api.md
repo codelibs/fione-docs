@@ -169,6 +169,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 |---|---|---|
 | `GET /health` | 稼働確認: `{"status": "ok", "version": "..."}` | 誰でも（トークン不要） |
 | `GET /system/status` | バージョン、イメージタグ、ストレージの種類、ジョブランナーの状態、待機中・実行中のジョブ数、言語モデルの状態。 | ログイン済み |
+| `GET /system/history` | [操作履歴](/ja/guide/users-sharing#operation-history)を新しい順に返します: `{"total": n, "items": [...]}`。`limit`（1〜1000、既定 50）と `offset` で範囲を指定します。 | 管理者 |
 
 ### 認証
 
@@ -227,7 +228,8 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | メソッドとパス | 内容 | 呼べる人 |
 |---|---|---|
 | `POST /projects/{project_id}/jobs/automl` | `train` データセットで学習します: `dataset_id`、`config`（`target` を含む）、任意で `name` と `extra_dataset_ids`（学習だけに使い、検証には使わない、プロジェクトのほかの `train` データセット。10 個まで。[追加の学習データ](/ja/guide/automl#extra-training-data)を参照）。 | 書き込み |
-| `POST /projects/{project_id}/jobs/batch-predict` | モデルでデータセットを予測します: `model_id`、`dataset_id`、任意で `include_columns`、`name`、`include_contributions`。 | 書き込み |
+| `POST /projects/{project_id}/jobs/batch-predict` | モデルでデータセットを予測します: `model_id` または `model_alias`(`production` などの名前)、`dataset_id`、任意で `include_columns`、`name`、`include_contributions`。 | 書き込み |
+| `POST /models/{model_id}/retrain` | モデルと同じ設定で別の `train` データセットを学習します(`dataset_id`、任意で `name`)。新しいモデルには `parent_model_id` が記録されます。 | 書き込み |
 | `POST /projects/{project_id}/jobs/explain` | モデルの保存済みの説明を計算し直します: `model_id`、任意で `dataset_id`。 | 書き込み |
 | `POST /projects/{project_id}/jobs/module` | [Python モジュール](/ja/guide/python-modules)を実行します: `module_id`、`dataset_id`、`params`、任意で `name`。 | 書き込み |
 | `POST /projects/{project_id}/jobs/export` | プロジェクトの全モデルを 1 つの zip にエクスポートします。完了後に `GET /projects/{project_id}/exports/{job_id}` でダウンロードします。プロジェクトごとに同時に 1 つまでです（超えると `409`）。 | 読み取り |
@@ -247,7 +249,13 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `GET /projects/{project_id}/models` | プロジェクトのモデルと指標。 | 読み取り |
 | `GET /models/{model_id}` | 設定、リーダーボード、試行、変数の重要度を含む 1 つのモデル。 | 読み取り |
 | `DELETE /models/{model_id}` | モデルを削除します。 | 書き込み |
+| `PATCH /models/{model_id}` | モデル名や説明を変更します(`name`、`description`。省いた項目はそのままです)。 | 書き込み |
+| `GET /projects/{project_id}/model-aliases` | `production` などのモデルの名前と、それぞれが指すモデル。 | 読み取り |
+| `PUT /projects/{project_id}/model-aliases/{name}` | 名前をモデル(`model_id`)に付けます。直前のモデルは `previous_model_id` です。 | 書き込み |
+| `POST /projects/{project_id}/model-aliases/{name}/revert` | 名前を直前のモデルに戻します(ない場合は `409`)。 | 書き込み |
+| `DELETE /projects/{project_id}/model-aliases/{name}` | 名前を削除します。 | 書き込み |
 | `GET /models/{model_id}/export` | 再びインポートできる zip としてのモデル。 | 読み取り |
+| `GET /models/{model_id}/export/mlflow` | モデルの [MLflow モデルディレクトリ](/ja/guide/automl#export-mlflow)が入った zip(テキストの埋め込みを使ったモデルと、ファイルが検証を通らないモデルは `409`)。 | 読み取り |
 | `POST /projects/{project_id}/models/import` | エクスポートした zip をインポートします（multipart の `file`、任意で `trust_foreign`）。 | 管理者 |
 | `GET /models/{model_id}/serving` | [Fione Serving](/ja/docs/serving) のサービング用ファイル（zip）。 | 読み取り |
 | `GET /models/{model_id}/serving/info` | サービング用ファイルを動かすコマンド、呼び出し例、zip に含まれるファイル。 | 読み取り |
