@@ -119,7 +119,7 @@ Everything that takes time is a job on the server: training, batch prediction, m
 
 ### Predict
 
-`predict(project_id, model_id, df, *, include_columns=None, timeout=None)` uploads the frame as a temporary dataset, predicts on the server, reads the result back in the order of the rows and deletes the temporary dataset. The upload is deleted also when the prediction fails or times out. After `timeout` seconds it cancels its batch-prediction job and raises `TimeoutError`; a job that failed raises `JobFailed`. It needs write access to the project.
+`predict(project_id, model_id, df, *, include_columns=None, timeout=None)` uploads the frame as a temporary dataset, predicts on the server, reads the result back in the order of the rows and deletes the temporary dataset. The upload is deleted also when the prediction fails or times out. After `timeout` seconds it cancels its batch-prediction job and raises `TimeoutError`; a job that failed raises `JobFailed`. It needs write access to the project. `model_id` may also be a name such as `"production"`.
 
 The result has a `predict` column with the predicted value or class and, for classification, one `p_<class>` column per class with its probability. By default the input columns follow; pass `include_columns=[...]` to copy only those. The result dataset (named `predict_sdk_predict_<8 characters>`) stays in the project, so you can find it again among its datasets; delete the ones you no longer need.
 
@@ -137,6 +137,10 @@ The result has a `predict` column with the predicted value or class and, for cla
 | `models(project_id)` | A DataFrame with one row per model of the project. |
 | `model(model_id)` | One model with its metrics, configuration, leaderboard and variable importance. |
 | `leaderboard(model_id)` | A DataFrame, one row per model AutoML tried, best first. |
+| `retrain(model_id, dataset_id, name=None)` | A `Job` that trains on another `train` dataset with the settings of the model. |
+| `update_model(model_id, name=None, description=None)` | The renamed or described model. |
+| `set_model_alias(project_id, name, model_id)`, `model_aliases(project_id)` | A name such as `production` pointed at a model (with the `previous_model_id`), or all the project's names. |
+| `revert_model_alias(project_id, name)`, `delete_model_alias(project_id, name)` | The name back at the model it left, or nothing. |
 
 ## Modules
 
