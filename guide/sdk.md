@@ -54,7 +54,7 @@ print(fione.profile(project["id"], dataset["id"]))
 frame = fione.read(project["id"], dataset["id"])
 ```
 
-`create_project` and `upload` return the objects the API returns, as dicts: a project has an `id` (a text id such as `demo-1a2b3c`) and a dataset has a number `id`. `upload` takes the dataset `type` as its fourth argument: `"train"` (the default), `"test"` or `"predict"`.
+`create_project` and `upload` return the objects the API returns, as dicts: a project has an `id` (a text id such as `demo-1a2b3c`) and a dataset has a number `id`. `upload` takes a DataFrame, or the path of a file, which is sent as it is (CSV, JSON, Excel or Parquet, compressed with gzip or not). It takes the dataset `type` as its fourth argument: `"train"` (the default), `"test"` or `"predict"`.
 
 ## Train, wait, predict
 
