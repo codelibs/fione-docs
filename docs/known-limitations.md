@@ -49,6 +49,14 @@ What Fione does not do, or does with a catch, grouped by topic. Read the section
 - **Wide one-hot data leaves some model families out.** Linear, LinearBoost, LinearOpen, LinearValues, DeepLearning and the TextLinear variants work on a one-hot encoded copy of the data (up to 15 levels per category column, 8 bytes per cell, copied again per fold). When that copy would pass 100 million cells they and the other late candidates are left out of the run, with a notice.
 - **Training and engine messages are in English** in the Japanese UI.
 
+### A ZIP of documents {#documents}
+
+- **A [ZIP of documents](/guide/zip-uploads) gives the text of each document and nothing else.** A PDF gives its text layer in the order the file stores it, which in a layout of several columns or a table may not be the reading order. A `.docx` gives its body only (no headers, footers, footnotes or comments), and `.doc` is not read.
+- **A PDF that needs a password to open is not read**; one that only restricts printing or copying is. Only stored and deflated entries of the ZIP are unpacked.
+- **The upload request stays open while the documents are read**, so a reverse proxy may give up first (raise its read timeout). Two ZIP files of documents are read at a time; a third is refused until one ends.
+- **PDFs are parsed in a separate process**, with a time limit for each file and, on Linux only, a limit of 2 GiB of address space (macOS does not enforce one, so there a crafted PDF can take more memory). The ZIP itself, text files and Word files are read in the web process.
+- **The rows of PDFs come after those of the other documents.**
+
 ### Importing from a database {#database-imports}
 
 - **The database account is the real boundary** of a [database connection](/guide/database-import). The query is one statement in a read-only transaction with a time limit, which does not stop functions with side effects or file access by a privileged account.

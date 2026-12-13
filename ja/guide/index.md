@@ -25,6 +25,7 @@ Fione は、AI から使える予測を作るオープンソースの AutoML サ
 - **モデルの説明**: 交差検証の予測にもとづく診断、重要度と部分依存のグラフ、各予測の寄与度、答えを不自然なほどよく当てる列への警告。詳しくは [説明とリーク警告](/ja/guide/explanations) をご覧ください。
 - **独自の AutoML エンジン**: 勾配ブースティング(LightGBM、XGBoost、CatBoost)、ランダムフォレスト、Extremely Randomized Trees、線形モデル(カテゴリの列のすべての値を読むもの、小さな木でブースティングするものも)、ニューラルネットワーク、文章の列があるデータでは TF-IDF の線形モデル、指標によっては中央値を学習するブースティングのモデル。Optuna で調整し、指定した実行時間内でアンサンブルします。派生特徴量も作り、はっきり効果のあるものだけを残します。
 - **Fione Serving**: 学習済みのモデルを、共通の Docker イメージとモデルのファイルだけで動かす小さな予測 API(`/invocations`、`/model`、`/ping`)。詳しくは [Fione Serving](/ja/docs/serving) をご覧ください。
+- **文書**: テキスト、Markdown、PDF、Word のファイルをまとめた ZIP を、文書 1 つが 1 行のデータとしてアップロードできます。詳しくは [文書の ZIP をアップロードする](/ja/guide/zip-uploads) をご覧ください。
 - **データベースのデータ**: PostgreSQL、MySQL、MariaDB へのクエリからデータセットを作れます。詳しくは [データベースから取り込む](/ja/guide/database-import) をご覧ください。
 - **ユーザーと共有**: 管理者・編集者・閲覧者の 3 つのロールがあり、プロジェクトはユーザー単位で共有します。スクリプト用の API トークンと REST API(`/api/v1`)もあります。詳しくは [ユーザーと共有](/ja/guide/users-sharing) と [REST API](/ja/docs/rest-api) をご覧ください。
 - **Python モジュール**: フレーム操作、k-means、混合ガウス分布、低ランク分解などのデータ操作。管理者は独自のモジュールをアップロードできます。詳しくは [Python モジュール](/ja/guide/python-modules) をご覧ください。

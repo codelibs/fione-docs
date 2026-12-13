@@ -119,7 +119,7 @@ API トークンやサインインには[スコープ](/ja/guide/users-sharing#t
 | `train_and_predict` | 学習用のファイルと予測するファイルを送り、学習して、予測を保存するシェルのコマンドを 1 つ返します ([1 つのコマンドで学習して予測する](#train-and-predict)を参照)。 |
 | `create_project` | ユーザーが所有するプロジェクトを作り、`project_id` を返します。 |
 | `upload_dataset` | `csv_text` にインラインで送った CSV の文章、または JSON Lines (1 行にオブジェクト 1 つ) (UTF-8 で 512 KiB まで) から、データセット (タイプ `train`、`test`、`predict`) を追加します。 |
-| `create_upload_url` | `FIONE_MAX_UPLOAD_BYTES` までの大きさ (展開後の大きさで数えます) の CSV、JSON (オブジェクトの配列か JSON Lines)、Excel (`.xlsx`)、Parquet のファイル (JSON の配列は 200 MiB まで) を送るための、一度だけ使える URL を返します。gzip で圧縮したままでも送れます。 |
+| `create_upload_url` | `FIONE_MAX_UPLOAD_BYTES` までの大きさ (展開後の大きさで数えます) の CSV、JSON (オブジェクトの配列か JSON Lines)、Excel (`.xlsx`)、Parquet のファイル (JSON の配列は 200 MiB まで)、または[文書の ZIP](/ja/guide/zip-uploads)を送るための、一度だけ使える URL を返します。gzip で圧縮したままでも送れます。 |
 | `import_from_database` | [接続](/ja/guide/database-import)のデータベースへの `SELECT` 文 1 つからデータセットを作るジョブを積みます。`connection` を指定しないと、プロジェクトで使える接続名を返します。終了したジョブの結果に `dataset_id` があります。失敗したときのデータベースのメッセージは、ジョブのメッセージが MCP では送られないので、ジョブのページで確認します。 |
 | `start_training`、`start_batch_predict`、`run_module` | ジョブを積み、`job_id` を返します。`start_training` は `project_id`、`dataset_id`、`config` (`target` を含む学習設定)、任意の `name` と、任意の `extra_dataset_ids` (学習だけに使う、プロジェクトのほかの学習データ。[追加の学習データ](/ja/guide/automl#extra-training-data)を参照) を受け取ります。 |
 | `list_modules` | Python モジュールを、種類とパラメーターとともに一覧します。 |

@@ -15,7 +15,7 @@ In the detailed view a project's menu also shows **Models** and **Jobs**, in add
 
 ## Look at your data {#data-analysis}
 
-Open **Datasets** in the project. Upload a CSV, JSON, Excel or Parquet file (see [Installation](/guide/installation) for the formats) with **Upload a dataset** and choose the **Kind of data**:
+Open **Datasets** in the project. Upload a CSV, JSON, Excel or Parquet file (see [Installation](/guide/installation) for the formats) with **Upload a dataset** and choose the **Kind of data** (a [ZIP of documents](/guide/zip-uploads) works too):
 
 ![A dataset with its column statistics and charts](./img/dataset.png)
 

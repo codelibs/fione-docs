@@ -121,7 +121,7 @@ With the tools that change things switched off, a client can list projects, data
 | 401 from `/mcp` | The token is missing, wrong, expired or revoked. Create one on the **Account** page, or sign in again; a session cookie does not work. |
 | "busy" | Two calls are already running (a waiting `wait_for_job` holds one). Ask again in a moment. |
 | The upload URL answers 404 | It is unknown, already used, expired, or MCP or its tools that change things are off. Ask for a new one. |
-| The upload answers "invalid_csv" | The file cannot be read as CSV, JSON, Excel or Parquet. The answer says where (the field counts of a CSV, the line of a JSON file); fix the file and send it again to the same URL. |
+| The upload answers "invalid_csv" | The file cannot be read as CSV, JSON, Excel, Parquet or a ZIP of documents. The answer says where (the field counts of a CSV, the line of a JSON file); fix the file and send it again to the same URL. |
 | `predict` is refused as too large | Send fewer rows, or use a `predict` dataset with `start_batch_predict` and `get_predictions`. |
 | A tool is missing or refused | The token lacks the scope (`write` or `train`), or its user is a viewer or has no write access to that project. |
 

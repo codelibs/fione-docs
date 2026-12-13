@@ -133,6 +133,7 @@ function guideSidebar(lang: 'en' | 'ja'): DefaultTheme.SidebarItem[] {
       items: [
         { text: t('AutoML screens', 'AutoML 画面'), link: `${p}/automl` },
         { text: t('Import from a database', 'データベースから取り込む'), link: `${p}/database-import` },
+        { text: t('Documents in a ZIP', '文書の ZIP'), link: `${p}/zip-uploads` },
         { text: t('Model explanations', 'モデルの説明'), link: `${p}/explanations` },
         { text: t('Users and sharing', 'ユーザーと共有'), link: `${p}/users-sharing` },
         { text: t('Python modules', 'Python モジュール'), link: `${p}/python-modules` },
