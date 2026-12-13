@@ -313,6 +313,8 @@ On a model's page, press **Make predictions** (you need write access).
 
 The result page warns when a number column of the rows to predict lies outside the range of the training rows on 5% of the rows or more: there the model extrapolates, which its validation could not test.
 
+While the training dataset exists, the result page also says when the rows to predict can be told from the training rows as a whole, and names the columns that tell them apart. This does not mean the predictions are wrong: it is expected, for example, for later periods of a time series. Batches of fewer than 100 rows and imported models are not checked.
+
 The result has a `predict` column (the predicted class or value) and, for classification, one `p_<class>` column per class with its probability. The result is also saved as a dataset of the kind **Predictions**, named `predict_<name>` after the data it came from, so you can find it again under **Datasets**.
 
 When the data to predict holds the column to predict too, the prediction is also scored: the result page shows each metric on these rows next to the one of the cross-validation, with the rows compared and the rows left out for having no usable value. The job's result carries them as `scores`. Use rows the model did not learn from; scores on training rows are far too good. No scores are given for a dataset the model was trained on. A model trained with a weight column weights the scores by that column when the data holds it with a number of 0 or more on every row. A cross-validation value measured in another way (weighted rows and data without the weight column, or a rating given by cut points) is not shown next to them.
