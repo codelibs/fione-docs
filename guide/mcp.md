@@ -80,6 +80,7 @@ There are two ways, by how many rows you have.
 - `wait_for_job` waits at most `timeout_secs` (10 by default, 15 at most) and returns the job's state with `done`. A long training takes many calls; that is expected.
 - `get_job` shows a job once without waiting, `list_jobs` the newest 50 jobs of the projects the token's user can read, optionally of one project or one status (jobs that belong to no project are not listed), and `get_training_events` what a training is doing.
 - `cancel_job` stops a queued or running job in a project the token's user can write to. It does not delete anything.
+- `set_model_alias` points a name such as `production` at a model of a project the token's user can write to; the model that had it is kept to go back to. `list_models` shows each model's names and description.
 - A job's message is not sent over MCP. The status and `get_training_events` (the kind, model family and exception type of each event, without its message text) tell what happened.
 
 ## Looking at projects you already have
@@ -119,7 +120,7 @@ With the tools that change things switched off, a client can list projects, data
 | 401 from `/mcp` | The token is missing, wrong or revoked. Create one on the **Account** page; a session cookie does not work. |
 | "busy" | Two calls are already running (a waiting `wait_for_job` holds one). Ask again in a moment. |
 | The upload URL answers 404 | It is unknown, already used, expired, or MCP or its tools that change things are off. Ask for a new one. |
-| The upload answers "invalid_csv" | The file does not parse as a CSV or JSON. The answer says where (the field counts of a CSV, the line of a JSON file); fix the file and send it again to the same URL. |
+| The upload answers "invalid_csv" | The file cannot be read as CSV, JSON, Excel or Parquet. The answer says where (the field counts of a CSV, the line of a JSON file); fix the file and send it again to the same URL. |
 | `predict` is refused as too large | Send fewer rows, or use a `predict` dataset with `start_batch_predict` and `get_predictions`. |
 | A write tool is refused | The token's user is a viewer, or has no write access to that project. |
 
