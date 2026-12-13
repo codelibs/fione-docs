@@ -247,6 +247,11 @@ A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_
 | `GET /projects/{project_id}/models` | The project's models with their metrics. | Read |
 | `GET /models/{model_id}` | One model with its configuration, leaderboard, trials and variable importance. | Read |
 | `DELETE /models/{model_id}` | Deletes the model. | Write |
+| `PATCH /models/{model_id}` | Renames or describes the model: `name`, `description`; a field left out stays. | Write |
+| `GET /projects/{project_id}/model-aliases` | The project's model names, such as `production`, and the model each points at. | Read |
+| `PUT /projects/{project_id}/model-aliases/{name}` | Points a name at a model (`model_id`); the one it left is `previous_model_id`. | Write |
+| `POST /projects/{project_id}/model-aliases/{name}/revert` | Points the name back at the previous model (`409` when there is none). | Write |
+| `DELETE /projects/{project_id}/model-aliases/{name}` | Removes the name. | Write |
 | `GET /models/{model_id}/export` | The model as a zip that can be imported again. | Read |
 | `POST /projects/{project_id}/models/import` | Imports an export zip (multipart `file`, optional `trust_foreign`). | Administrator |
 | `GET /models/{model_id}/serving` | The [Fione Serving](/docs/serving) bundle as a zip. | Read |

@@ -266,6 +266,8 @@ On the summary of a model, **See roughly how the model decides** shows a small t
 
 With two or more models, **Compare two models** shows two of them side by side: their scores, with the better one marked and the change from the first to the second, the training settings that differ, and the input columns that only one of them uses. It warns when the models were trained on different data. Models that make different kinds of prediction, or predict different columns, have no scores side by side.
 
+On a model's page, **Names and description** gives the model a name such as `production`. A name points at one model of the project: setting it on another model moves it, and **Go back to model** returns it to the one it left. A program looks up which model a name points at and predicts with that model's id. The same card renames the model and describes it. With the REST API, the names are under `/api/v1/projects/{project_id}/model-aliases`.
+
 ![The model list](./img/models.png)
 
 A model's page has these tabs:

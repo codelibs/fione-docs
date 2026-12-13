@@ -137,6 +137,9 @@ Web アプリの学習画面にも同じ設定があります（[AutoML 画面](
 | `models(project_id)` | プロジェクトのモデルが 1 行ずつ入った DataFrame。 |
 | `model(model_id)` | 指標、設定、リーダーボード、変数の重要度を含む 1 つのモデル。 |
 | `leaderboard(model_id)` | AutoML が試したモデルが良い順に 1 行ずつ入った DataFrame。 |
+| `update_model(model_id, name=None, description=None)` | 名前や説明を変えたモデル。 |
+| `set_model_alias(project_id, name, model_id)`、`model_aliases(project_id)` | `production` などの名前をモデルに付けた結果(`previous_model_id` 付き)、またはプロジェクトの名前の一覧。 |
+| `revert_model_alias(project_id, name)`、`delete_model_alias(project_id, name)` | 直前のモデルに戻した名前、またはなし。 |
 
 ## モジュール
 
