@@ -116,6 +116,14 @@ A metric that does not fit the prediction type or the values of the column to pr
 - Balanced log loss delivers probabilities shifted to equal class priors; **Adjust for class sizes** is then ignored.
 - Quadratic weighted kappa of rounded predictions, on whole-number values with 3 to 50 different values, fits cut points so that the predictions are whole ratings.
 
+### Models and rows
+
+- **Algorithms to leave out**: the checked ones are not searched. At least one must remain; `TextEmbedding` counts only when a language-model backend is set.
+- **Row weight column**: a column of numbers of 0 or more that says how much each row counts, in training and in the scores (2: as two rows; 0: not at all). The column is not used as an input. A validation row counts in the scores about as often as its weight over the mean weight, so a row of far less than the mean may count in none and then has no kept prediction. It cannot be used together with extra training data.
+- **Prediction never falls as these rise** / **Prediction never rises as these rise**: monotone constraints on number columns, for a regression or two classes (there, on the probability of the class that comes second when the two names are sorted). Only the boosting models that hold to them (LightGBM, XGBoost, CatBoost) are searched and no derived feature is added, so the score can be lower.
+
+Scripts set these with `exclude_algorithms` (or `algorithms`, to name the only ones to search; one of the two at most), `weight_column` and `monotone_constraints`, such as `{"price": -1, "quality": 1}`. The algorithm names are `Linear`, `LightGBM`, `XGBoost`, `CatBoost`, `RandomForest`, `ExtraTrees`, `DeepLearning` and `TextEmbedding`.
+
 ### What to keep
 
 Three options, all off by default. **Keep cross-validation predictions** keeps each row's prediction from the model that did not learn from it. **Keep cross-validation models** keeps the models of each fold, which makes the model file much larger. **Keep the fold assignment** keeps which part each row was in.
