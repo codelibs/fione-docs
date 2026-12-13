@@ -126,6 +126,19 @@ K-means and the Gaussian mixture add a `cluster` column (numbered from 0); with 
 
 Each module's full parameter list, with types, defaults and limits, is what `GET /api/v1/modules` returns.
 
+### Filling missing numbers {#fill-missing}
+
+Training reads missing values as they are, so a dataset needs no filling before it. These two modules fill them for other uses, such as an export, a calculated column, or a clustering or projection that would otherwise take the column's mean.
+
+| Id | Name | Main parameters |
+|---|---|---|
+| `impute_train` | Fill missing numbers (train) | `columns`, `method` (`iterative`, the default, `mean` or `median`), `max_iterations` (default 10, at most 100), `seed` |
+| `impute_predict` | Fill missing numbers (apply) | `module_model_id` (a state from `impute_train`) |
+
+With `iterative`, each number column is learned from the other chosen columns (a penalized linear regression, repeated for up to `max_iterations` rounds), so a gap in a related column gets a value that fits the row; `mean` and `median` fill with the column's statistic. A filled value stays within the range seen in training, and the other columns and values are kept as they are. A filled column of whole numbers can hold fractions. `impute_predict` fills other rows with the same rule, so the rows a model will predict are filled as its training data was.
+
+`columns` names the number columns to fill and learn from; by default every number column except those that look like an ID or hold one value. Name them when the dataset holds the value you want to predict, and leave it out, or its value shapes the fills. `iterative` takes at most 200 columns and is fitted on at most 50,000 rows. To fill gaps from the rows next to them, as in a time series, use **Fill missing values** (`fillna`).
+
 ## Recipes {#recipes}
 
 Some questions have no task of their own and are answered with these modules and ordinary training.

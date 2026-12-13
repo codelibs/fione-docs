@@ -88,6 +88,7 @@ predictions = fione.predict(project["id"], model_id, new_rows)  # "predict" 列�
 | `time_window` | なし | `time_column` と一緒に使います。時間の列のこの長さ（日付なら日数）の最後の `nfolds` 個の窓で検証し、各分割は窓より前の全行から学習します。0 より大きい数です。 |
 | `seed` | `0` | 同じ値なら同じ分割と探索になります。 |
 | `balance_classes` | `False` | 少数のクラスに大きな重みを付けて学習します。 |
+| `calibrate_probabilities` | `True` | 分類で、対数損失が下がる場合に、確率を 1 つの温度で調整します([確率の較正](/ja/guide/automl#calibrated-probabilities)を参照)。 |
 | `decision` | `"argmax"` | `"argmax"`、`"balanced"`（クラスの大きさで調整。`balance_classes` とは併用できません）、`"tuned"`（判定のしきい値を `sort_metric` に合わせます。2 クラス、または順序のあるクラスで `qwk` のとき）、`"cost"`（コストが最小になるしきい値。2 クラス）。回帰では無視されます。 |
 | `cost_miss`、`cost_false_alarm` | なし | `decision="cost"` のときだけ使い、そのときはどちらも必須です。後ろに並ぶクラスの行を別のクラスと予測したときのコストと、その逆のコスト（0 より大きく 1e12 以下、同じ単位）。 |
 | `target_transform` | `"none"` | `"none"`、`"log1p"`、`"auto"`（時間の半分ずつで両方を探索します）のどれか（回帰のみ。分類では無視されます）。 |
