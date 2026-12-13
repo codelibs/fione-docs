@@ -19,7 +19,7 @@ Read by the `fione` container at start. Booleans accept `true` / `false`.
 |---|---|---|---|
 | `FIONE_DATA_DIR` | `/data` | The data directory: the SQLite database, the secret key, job logs, temporary files, and the objects when the storage is local. | Only outside the container image. |
 | `FIONE_STORAGE_URL` | `file://<data dir>/objects` | Where datasets and models are stored: `file:///absolute/path` or `s3://bucket[/prefix]`. Compose sets `s3://fione` (SeaweedFS). | To use another S3-compatible storage. The bucket must exist, or be creatable by the S3 identity (the container creates it at start). |
-| `FIONE_SECRET_KEY_PATH` | `<data dir>/secret.key` | The install's secret key (32 random bytes, created on first start, mode 0600). It signs sessions and model files. | Rarely. See [The secret key](#the-secret-key). |
+| `FIONE_SECRET_KEY_PATH` | `<data dir>/secret.key` | The install's secret key (32 random bytes, created on first start, mode 0600). It signs sessions and model files, and the passwords of the database connections added on the web page are encrypted with a key derived from it. | Rarely. See [The secret key](#the-secret-key). |
 | `FIONE_S3_ENDPOINT` | unset | The S3 endpoint URL (path-style addressing). Compose: `http://seaweedfs:8333`. | With another S3 server. |
 | `FIONE_S3_ACCESS_KEY` | unset | The S3 access key. Compose takes it from `docker/.env`. | Always set your own. |
 | `FIONE_S3_SECRET_KEY` | unset | The S3 secret key. Compose takes it from `docker/.env`. | Always set your own. |
@@ -31,7 +31,7 @@ Read by the `fione` container at start. Booleans accept `true` / `false`.
 | Variable | Default | What it does | When to change it |
 |---|---|---|---|
 | `FIONE_MAX_CONCURRENT_TRAIN_JOBS` | `1` | How many training jobs run at once; others wait in the queue. Each training uses all CPU cores. | Only on large machines. |
-| `FIONE_MAX_CONCURRENT_SHORT_JOBS` | `4` | How many other jobs (predictions, explanations, exports, Python modules) run at once. | Rarely. |
+| `FIONE_MAX_CONCURRENT_SHORT_JOBS` | `4` | How many other jobs (predictions, explanations, exports, Python modules, database imports) run at once. | Rarely. |
 | `FIONE_EXPLAIN_AFTER_TRAINING` | `true` | Queues an explain job after each training: the importance of the inputs and the partial dependence curves of the 10 most important, computed on a sample of the training data. | Set `false` to explain models only when someone asks (saves CPU on busy installs). |
 | `FIONE_IMAGE_TAG` | `dev` (baked into the image) | The image's version tag. Every trained model records it, and Fione Serving only loads models of its own tag. | Set at build time (`--build-arg FIONE_IMAGE_TAG=…`), not at run time. |
 | `FIONE_SERVING_IMAGE` | `ghcr.io/codelibs/fione-serving` | The serving image named in the `docker run` command the UI shows. | If you publish the serving image elsewhere. |
@@ -48,7 +48,7 @@ Read by the `fione` container at start. Booleans accept `true` / `false`.
 | `FIONE_LOGIN_MAX_FAILURES_PER_IP` | `50` | Failed password checks per client address in the window, whatever the usernames. | See [Behind a reverse proxy](#behind-a-reverse-proxy). |
 | `FIONE_TRUST_PROXY` | `false` | Takes the client address and host from `X-Forwarded-For` / `X-Forwarded-Host` (the last value, the one your proxy added). | Set `true` only behind a reverse proxy that sets these headers. |
 | `FIONE_SETUP_TOKEN` | unset | The token that creates the first administrator, at least 16 characters. When unset, Fione generates one and writes it to the log at every start until an administrator exists. | To choose it yourself (`docker/.env`). |
-| `FIONE_PUBLIC_URL` | unset | Fione's own origin as browsers reach it (`scheme://host[:port]`, no path), for example `https://fione.example.com`. The MCP endpoint accepts browser requests (`Origin`) only from this origin and from `localhost`, `127.0.0.1` or `[::1]`. | When a browser-based MCP client reaches Fione at another address. Behind a TLS proxy, give the `https` origin: Fione cannot tell it. Also the address in the one-time URLs that MCP clients get (`create_upload_url`, `train_and_predict`); without it they use the `Host` of the request (`FIONE_TRUST_PROXY` does not change this), which a reverse proxy often rewrites to an internal name. |
+| `FIONE_PUBLIC_URL` | unset | Fione's own origin as browsers reach it (`scheme://host[:port]`, no path), for example `https://fione.example.com`. Set to an `https` address, or to `http://localhost` or `http://127.0.0.1` with its port, it also lets MCP clients [sign in with OAuth](/docs/mcp#connecting-with-oauth). The MCP endpoint accepts browser requests (`Origin`) only from this origin and from `localhost`, `127.0.0.1` or `[::1]`. | To let MCP clients sign in, or when a browser-based MCP client reaches Fione at another address. Behind a TLS proxy, give the `https` origin: Fione cannot tell it. Also the address in the one-time URLs that MCP clients get (`create_upload_url`, `train_and_predict`); without it they use the `Host` of the request (`FIONE_TRUST_PROXY` does not change this), which a reverse proxy often rewrites to an internal name. |
 | `FIONE_HISTORY_RETENTION_DAYS` | `365` | How many days the [operation history](/guide/users-sharing#operation-history) is kept. At least 1; older rows are deleted when the next one is written. | To keep it longer or shorter. |
 
 ### Assistant (language model) and MCP
@@ -68,8 +68,8 @@ These settings are explained in [Assistant setup and privacy](/docs/assistant) a
 | `FIONE_LLM_MAX_TOOL_ROUNDS` | `6` | How many times one answer may call tools before it is stopped as "too many steps". From 1 to 20. | For questions that need more lookups. |
 | `FIONE_LLM_TURN_TIMEOUT_SECS` | `180` | How long one answer may take, all its tool rounds included, before it ends as timed out. From 10 to 1800. | For slow models or hardware. |
 | `FIONE_LLM_MAX_CONCURRENT_TURNS` | `2` | How many answers are written at once, across all users; more wait in a queue. From 1 to 16. | For a server that handles parallel requests. |
-| `FIONE_MCP_ENABLED` | `true` | Serves read-only tools over [MCP](/docs/mcp) at `/mcp` on Fione's own port (Streamable HTTP, JSON-RPC over POST, stateless). A client needs an API token as `Authorization: Bearer`; session cookies are refused. It can list and call the read-only tools of the projects the token's user can read, and never receives example values from a dataset. On its own it cannot start, change or delete anything. It needs no language model in Fione (the assistant may be off). An administrator can also switch it off, and on again, on the **System status** page; `false` keeps it off whatever that page says. | Set `false` to keep MCP off. |
-| `FIONE_MCP_WRITE_ENABLED` | `true` | With `FIONE_MCP_ENABLED`, also gives MCP clients the tool that trains and predicts from two files with one command (`train_and_predict`), the tools that create a project (`create_project`), add a dataset (`upload_dataset`, `create_upload_url`), queue a training (`start_training`), a prediction (`start_batch_predict`) and a module run (`run_module`), predict rows at once (`predict`) and cancel a job (`cancel_job`), and the tools that follow them: `list_modules`, `get_job`, `wait_for_job`, `list_jobs` and `get_predictions`. They run as the token's user. Creating a project (also by `train_and_predict` without a `project_id`) needs the role of an editor or an administrator; uploading, queueing and cancelling need write access to the project, as the REST API does; `list_modules`, `get_job`, `wait_for_job`, `list_jobs`, `predict` and `get_predictions` need only read access. They delete nothing. The **System status** page can switch them off and on again; `false` keeps them off whatever that page says. | Set `false` to let MCP clients only read. See [Run the AutoML loop from an AI tool with MCP](/guide/mcp). |
+| `FIONE_MCP_ENABLED` | `true` | Serves read-only tools over [MCP](/docs/mcp) at `/mcp` on Fione's own port (Streamable HTTP, JSON-RPC over POST, stateless). A client needs an API token, or an [OAuth](/docs/mcp#connecting-with-oauth) access token, as `Authorization: Bearer`; session cookies are refused. It can list and call the read-only tools its token's scopes allow, for the projects the token's user can read, and never receives example values from a dataset. On its own it cannot start, change or delete anything. It needs no language model in Fione (the assistant may be off). An administrator can also switch it off, and on again, on the **System status** page; `false` keeps it off whatever that page says. | Set `false` to keep MCP off. |
+| `FIONE_MCP_WRITE_ENABLED` | `true` | With `FIONE_MCP_ENABLED`, also gives MCP clients the tool that trains and predicts from two files with one command (`train_and_predict`), the tools that create a project (`create_project`), add a dataset (`upload_dataset`, `create_upload_url`, `import_from_database`), queue a training (`start_training`), a prediction (`start_batch_predict`) and a module run (`run_module`), predict rows at once (`predict`), search a model's inputs (`search_inputs`) and cancel a job (`cancel_job`), and the tools that follow them: `list_modules`, `get_job`, `wait_for_job`, `list_jobs` and `get_predictions`. They run as the token's user. Creating a project (also by `train_and_predict` without a `project_id`) needs the role of an editor or an administrator; uploading, queueing and cancelling need write access to the project, as the REST API does; `list_modules`, `get_job`, `wait_for_job`, `list_jobs`, `predict`, `search_inputs` and `get_predictions` need only read access. They delete nothing. The **System status** page can switch them off and on again; `false` keeps them off whatever that page says. | Set `false` to let MCP clients only read. See [Run the AutoML loop from an AI tool with MCP](/guide/mcp). |
 
 ### Language-model vectors of text {#embedding}
 
@@ -81,6 +81,36 @@ Read by the engine where the TextEmbedding family trains and predicts (see [Lang
 | `FIONE_EMBEDDING_MODEL_DIR` | unset | The model's directory for the `torch_lm` backend (a Hugging Face model read with torch and transformers). | Where that backend runs. |
 
 Fixed limits that are not settings: a model import file can be up to 512 MiB, and an uploaded Python module up to 256 KiB.
+
+## Database connections {#database-connections}
+
+`FIONE_DATABASE_CONNECTIONS` sets connections for [importing data from a database](/guide/database-import) in the server's configuration, beside those administrators add on the **Database connections** page. It is unset by default. It holds passwords, so keep it as secret as `FIONE_S3_SECRET_KEY`. It is a JSON object of connections by name (up to 64 characters):
+
+```json
+{
+  "sales": {
+    "kind": "postgresql",
+    "host": "db.example.com",
+    "database": "sales",
+    "user": "fione_readonly",
+    "password": "...",
+    "projects": ["sales-forecast-1a2b3c"]
+  }
+}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | required | `postgresql`, or `mysql` (also for MariaDB). |
+| `host`, `database`, `user` | required | Where to connect and as whom. |
+| `port` | 5432 or 3306 | The server's port. |
+| `password` | empty | The account's password. |
+| `tls` | `verify` | `verify`: encrypted, and the server's certificate and host name are checked. `require`: encrypted without that check. `off`: not encrypted. |
+| `ca_file` | the system's | A file inside the container with the certificates to verify the server with. |
+| `projects` | every project | The ids of the projects that may use the connection (the id is in the project's address). |
+| `timeout_secs` | `300` | The most one query may take, reading its rows included, from 1 to 3600. |
+
+With Compose, put the JSON on one line in single quotes in `docker/.env`.
 
 ## Compose variables
 
@@ -94,6 +124,7 @@ Used by `docker/compose.yaml`. Copy `docker/.env.example` to `docker/.env` and f
 | `FIONE_IMAGE_TAG` | no | The tag every image is built with (default `dev`). |
 | `FIONE_PORT` | no | The host port of the web UI (default `8080`, on 127.0.0.1). |
 | `FIONE_PUBLIC_URL` | no | Fione's origin as browsers reach it, passed to Fione (see above). |
+| `FIONE_DATABASE_CONNECTIONS` | no | Passed to Fione (see [Database connections](#database-connections)). |
 | `FIONE_SERVING_PORT` | no | The host port of the optional `fione-serving` service (default `8081`, on 127.0.0.1). |
 | `FIONE_MODEL_DIR` | no | The model directory the `fione-serving` service mounts (default `docker/model` in the repository). |
 | `FIONE_LLM_BASE_URL` | no | Passed to Fione (see above). Empty: the provider's default, with `ollama` the Ollama on the host, `http://host.docker.internal:11434/v1`. Set it to `http://ollama:11434/v1` when you use the `ollama` profile. |
@@ -176,7 +207,7 @@ server {
 
 Keep the `Host` line: sign-in and every form post compare the browser's `Origin` with the `Host` Fione sees, and without it they are refused (403).
 
-The MCP endpoint (`/mcp`) is on the same port. Block it in the proxy unless you want MCP clients outside your network (see [MCP](/docs/mcp)).
+The MCP endpoint (`/mcp`) is on the same port. Block it in the proxy unless you want MCP clients outside your network (see [MCP](/docs/mcp)). Where you want them to [sign in with OAuth](/docs/mcp#connecting-with-oauth), pass `/.well-known/` and `/oauth/` through too.
 
 ### The setup token
 
@@ -190,7 +221,7 @@ Anyone who can read the log can create the administrator until you do, so create
 
 ### The secret key
 
-`/data/secret.key` (on the `fione-data` volume) signs sessions and the manifests of trained models. Back it up with the volume. If it is lost or replaced, everyone has to sign in again and the models already trained can no longer be loaded by Fione (their signature no longer verifies); serving bundles you already downloaded keep working, because Fione Serving checks file hashes, not the signature.
+`/data/secret.key` (on the `fione-data` volume) signs sessions and the manifests of trained models. Back it up with the volume. If it is lost or replaced, everyone has to sign in again and the models already trained can no longer be loaded by Fione (their signature no longer verifies); serving bundles you already downloaded keep working, because Fione Serving checks file hashes, not the signature. The passwords of the database connections added on the web page cannot be read any more either: type them again there.
 
 ### Temporary space
 

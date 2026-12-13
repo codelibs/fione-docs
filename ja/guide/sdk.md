@@ -122,7 +122,7 @@ Web アプリの学習画面にも同じ設定があります（[AutoML 画面](
 
 `predict(project_id, model_id, df, *, include_columns=None, timeout=None)` は、DataFrame を一時的なデータセットとしてアップロードし、サーバー上で予測し、結果を行の順序どおりに読み戻して、一時的なデータセットを削除します。予測が失敗したりタイムアウトしたりしたときも、アップロードしたデータセットは削除されます。`timeout` 秒後には、バッチ予測のジョブをキャンセルして `TimeoutError` を送出します。ジョブが失敗したときは `JobFailed` を送出します。プロジェクトへの書き込み権限が必要です。`model_id` には `"production"` などの名前も指定できます。
 
-結果には、予測値またはクラスを表す `predict` 列があり、分類ではクラスごとの確率を表す `p_<クラス名>` 列も付きます。既定では入力列が続きます。一部だけを含めたいときは `include_columns=[...]` を渡します。結果のデータセット（名前は `predict_sdk_predict_<8 文字>`）はプロジェクトに残るので、プロジェクトのデータセットからあとで見つけられます。不要になったものは削除してください。
+結果には、予測値またはクラスを表す `predict` 列があり、分類ではクラスごとの確率を表す `p_<クラス名>` 列も付きます。数値の予測には[幅](/ja/guide/automl#prediction-range)の `predict_lower` と `predict_upper` が付くこともあります。既定では入力列が続きます。一部だけを含めたいときは `include_columns=[...]` を渡します。結果のデータセット（名前は `predict_sdk_predict_<8 文字>`）はプロジェクトに残るので、プロジェクトのデータセットからあとで見つけられます。不要になったものは削除してください。
 
 ## データセットとモデル
 
@@ -142,6 +142,8 @@ Web アプリの学習画面にも同じ設定があります（[AutoML 画面](
 | `update_model(model_id, name=None, description=None)` | 名前や説明を変えたモデル。 |
 | `set_model_alias(project_id, name, model_id)`、`model_aliases(project_id)` | `production` などの名前をモデルに付けた結果(`previous_model_id` 付き)、またはプロジェクトの名前の一覧。 |
 | `revert_model_alias(project_id, name)`、`delete_model_alias(project_id, name)` | 直前のモデルに戻した名前、またはなし。 |
+| `tokens()` | 自分の API トークン。`scopes`、`expires_at`、`last_used_at` があり、トークン本体は含みません。 |
+| `create_token(name, *, scopes=None, expires_at=None)` | 新しいトークン。`token` はここでだけ表示されます。`scopes` には `write` と `train` を指定します（`read` は常に付きます）。`expires_at` はタイムゾーン付きの `datetime` です。 |
 
 ## モジュール
 

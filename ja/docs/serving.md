@@ -85,7 +85,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 ```
 
 - 分類 (2 クラス以上): `label` (予測したクラス)、`index` (`GET /model` のクラス一覧での位置)、`class_probabilities` (その順序の確率)。
-- 回帰: `{"value": 12.3}`。
+- 回帰: `{"value": 12.3, "lower": 9.8, "upper": 14.8}`。`lower`〜`upper` は[予測の幅](/ja/guide/automl#prediction-range)です。幅のないモデルは `{"value": 12.3}` を返します。
 - 数値の列に数値でない文字列を渡した、列が足りない、行がオブジェクトでない場合: その行は `{"exception": "..."}` になります。
 
 リクエスト全体を拒否するエラーは `{"error": "..."}` で返ります。

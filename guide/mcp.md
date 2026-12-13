@@ -15,7 +15,7 @@ This page walks through the situations it is meant for. The setting-by-setting r
 
    ![The MCP card on the System status page](./img/system.png)
 
-2. **Create an API token** on the **Account** page (see [Users and sharing](/guide/users-sharing#api-tokens)). The client acts as the token's owner, with that person's role and projects.
+2. **Create an API token** on the **Account** page (see [Users and sharing](/guide/users-sharing#api-tokens)). The client acts as the token's owner, with that person's role and projects. A server that has `FIONE_PUBLIC_URL` set also lets a client [sign in with OAuth](/docs/mcp#connecting-with-oauth), with no token to copy.
 3. **Give the client the URL and the token.** The endpoint is `/mcp` on Fione's own port. In Claude Code:
 
    ```sh
@@ -72,7 +72,7 @@ If the file is too large, the tool says so and names `create_upload_url`; that n
 
 There are two ways, by how many rows you have.
 
-- **A few rows, now.** `predict` takes up to 1000 rows as objects, each with a value for every column the model reads (other keys are ignored), and returns one prediction per row in order: `predict`, and for classification `p_<class>` for each class. Nothing is stored. The result must fit in 32 KiB; a larger request is refused with about how many rows fit.
+- **A few rows, now.** `predict` takes up to 1000 rows as objects, each with a value for every column the model reads (other keys are ignored), and returns one prediction per row in order: `predict`, and for classification `p_<class>` for each class (for a number with a range, also `predict_lower` and `predict_upper`). Nothing is stored. The result must fit in 32 KiB; a larger request is refused with about how many rows fit.
 - **Many rows.** Upload them as a dataset of type `predict`, call `start_batch_predict`, wait with `wait_for_job`, then read the result with `get_predictions` a page at a time. It returns the prediction columns only, never your input values, and the client joins them to the rows it already has by row number.
 
 ## Watching, stopping and finding jobs
@@ -90,7 +90,7 @@ With the tools that change things switched off, a client can list projects, data
 
 ## Keeping it safe
 
-- **A token is you.** It has your role and your projects. Give a client that must not start jobs the token of a user who can only read (a viewer): write tools are then refused.
+- **A token is you.** It has your role and your projects. Its [scopes](/guide/users-sharing#token-scopes) can narrow it: without `train` a client cannot start a training, and with only `read` it changes nothing. An expiry date ends a token by itself.
 - **Nothing is deleted.** No tool deletes a project, dataset, model or job.
 - **An upload URL is a credential for 15 minutes.** Whoever holds it can add one dataset to that project, once. Fione hides it in its own logs; a reverse proxy's access log records it, so redact paths that start with `/api/v1/uploads/` and `/api/v1/runs/` there. Behind a proxy, set `FIONE_PUBLIC_URL` so the URL Fione hands out is the public one.
 - **The URL of `train_and_predict` is a credential too.** For 15 minutes it takes one training file and one file to predict, and for the training time and an hour more it gives anyone who holds it that run's summary and predictions.
@@ -118,12 +118,12 @@ With the tools that change things switched off, a client can list projects, data
 |---|---|
 | 404 from `/mcp` | MCP is off. An administrator turns it on in the **MCP** card of the **System status** page. When the card says `FIONE_MCP_ENABLED=false` keeps it off, remove that setting (or set it to `true`) and restart Fione. |
 | The client lists no `create_project` or `start_training` | The tools that change things are off. An administrator turns on **Creating projects, adding datasets and starting jobs** on the **System status** page; when `FIONE_MCP_WRITE_ENABLED=false` keeps them off, remove that setting and restart Fione. |
-| 401 from `/mcp` | The token is missing, wrong or revoked. Create one on the **Account** page; a session cookie does not work. |
+| 401 from `/mcp` | The token is missing, wrong, expired or revoked. Create one on the **Account** page, or sign in again; a session cookie does not work. |
 | "busy" | Two calls are already running (a waiting `wait_for_job` holds one). Ask again in a moment. |
 | The upload URL answers 404 | It is unknown, already used, expired, or MCP or its tools that change things are off. Ask for a new one. |
 | The upload answers "invalid_csv" | The file cannot be read as CSV, JSON, Excel or Parquet. The answer says where (the field counts of a CSV, the line of a JSON file); fix the file and send it again to the same URL. |
 | `predict` is refused as too large | Send fewer rows, or use a `predict` dataset with `start_batch_predict` and `get_predictions`. |
-| A write tool is refused | The token's user is a viewer, or has no write access to that project. |
+| A tool is missing or refused | The token lacks the scope (`write` or `train`), or its user is a viewer or has no write access to that project. |
 
 ## What it does not do
 

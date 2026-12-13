@@ -35,7 +35,7 @@ curl -H "Authorization: Bearer <your-token>" http://localhost:8080/api/v1/auth/m
 }
 ```
 
-A token acts as its owner, with the owner's role and projects. When a request has an `Authorization: Bearer` header, only the token is considered. A missing, unknown or revoked token is a `401` with `WWW-Authenticate: Bearer`.
+A token acts as its owner, within the owner's role and projects and the token's [scopes](/guide/users-sharing#token-scopes). When a request has an `Authorization: Bearer` header, only the token is considered. A missing, unknown, expired or revoked token is a `401` with `WWW-Authenticate: Bearer`; a route the token's scopes do not cover is a `403` with the code `insufficient_scope`.
 
 Tokens can create and revoke tokens too (`POST /tokens`, `DELETE /tokens/{id}`), so keep them secret.
 
@@ -128,7 +128,7 @@ curl -H "Authorization: Bearer <your-token>" \
 "virginica",0.0009,0.0068,0.9923,6.6,3.3,5
 ```
 
-The result has a `predict` column, one `p_<class>` column per class for classification, and the input columns (or only the ones in `include_columns`). Add `"include_contributions": true` to get each row's contributions too, for up to 100,000 rows.
+The result has a `predict` column, one `p_<class>` column per class for classification (or `predict_lower` and `predict_upper` for a number with a [range](/guide/automl#prediction-range)), and the input columns (or only the ones in `include_columns`). Add `"include_contributions": true` to get each row's contributions too, for up to 100,000 rows.
 
 ### Explain single rows
 
@@ -189,8 +189,8 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 | `POST /users` | Creates a user from `username`, `password` and `role` (`admin`, `editor` or `viewer`). | Administrator |
 | `PATCH /users/{user_id}` | Changes `role` and/or `password`. Giving up your own administrator role is refused (`409`). | Administrator |
 | `DELETE /users/{user_id}` | Deletes a user. Refused (`409`) for the last administrator, yourself, and owners of projects or jobs. | Administrator |
-| `POST /tokens` | Creates a token for you from a `name`. The response holds the plaintext `token`, shown only once. | Signed in |
-| `GET /tokens` | Your tokens (never the token itself). Administrators can pass `user_id`. | Signed in |
+| `POST /tokens` | Creates a token for you from a `name`, with optional `scopes` (`write`, `train`; `read` is always given, and all the caller has when left out) and `expires_at` (a time with a time zone). The response holds the plaintext `token`, shown only once. | Signed in |
+| `GET /tokens` | Your tokens (never the token itself), with their `scopes`, `expires_at`, `last_used_at`, `expired` and `revoked`. Administrators can pass `user_id`. | Signed in |
 | `DELETE /tokens/{token_id}` | Revokes a token. | Its owner or an administrator |
 
 ### Projects and sharing
@@ -210,6 +210,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 |---|---|---|
 | `GET /projects/{project_id}/datasets` | The project's datasets. | Read |
 | `POST /projects/{project_id}/datasets` | Uploads a CSV, JSON, Excel (`.xlsx`) or Parquet file, as it is or compressed with gzip, as multipart `name`, `type` and `file`. | Write |
+| `GET /projects/{project_id}/database-connections` | The names of the [database connections](/guide/database-import) the project may use. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}` | One dataset with its column `schema`. | Read |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | Deletes the dataset. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}/download` | The dataset as UTF-8 CSV. | Read |
@@ -223,7 +224,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 
 ### Jobs
 
-Training, prediction, explanation, module and export runs are all jobs. Submitting one returns the queued job with status `201`.
+Training, prediction, explanation, module, export and database import runs are all jobs. Submitting one returns the queued job with status `201`.
 
 | Method and path | What it does | Who |
 |---|---|---|
@@ -232,6 +233,7 @@ Training, prediction, explanation, module and export runs are all jobs. Submitti
 | `POST /models/{model_id}/retrain` | Trains on another `train` dataset (`dataset_id`, optional `name`) with the settings of the model; the new model records it as `parent_model_id`. | Write |
 | `POST /projects/{project_id}/jobs/explain` | Computes a model's stored explanation again: `model_id`, optional `dataset_id`. | Write |
 | `POST /projects/{project_id}/jobs/module` | Runs a [Python module](/guide/python-modules): `module_id`, `dataset_id`, `params`, optional `name`. | Write |
+| `POST /projects/{project_id}/jobs/database-import` | Makes a dataset from a query: `connection`, `query`, `name`, `type` (see [Import data from a database](/guide/database-import)). The job's result has the `dataset_id`. | Write |
 | `POST /projects/{project_id}/jobs/export` | Exports every model of the project into one zip; download it from `GET /projects/{project_id}/exports/{job_id}` when done. One at a time per project (`409` otherwise). | Read |
 | `GET /jobs` | The newest jobs, newest first. Filter with `project_id` and `status`; `limit` defaults to 200. | Signed in |
 | `GET /jobs/{job_id}` | One job. | Read |
@@ -240,7 +242,7 @@ Training, prediction, explanation, module and export runs are all jobs. Submitti
 | `DELETE /jobs/{job_id}` | Deletes a finished job with its events and logs. | Write |
 | `DELETE /jobs?project_id=<id>` | Deletes every finished job of the project. | Write |
 
-A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_models`), `project_id`, `owner_id`, `status` (`queued`, `running`, `done`, `failed`, `cancelled`), the submitted `payload`, `result`, `message`, `stop_reason`, `degraded` and the timestamps `created_at`, `started_at` and `finished_at`. Non-administrators see the first line of an error message, without tracebacks or file paths.
+A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_models`, `database_import`), `project_id`, `owner_id`, `status` (`queued`, `running`, `done`, `failed`, `cancelled`), the submitted `payload`, `result`, `message`, `stop_reason`, `degraded` and the timestamps `created_at`, `started_at` and `finished_at`. Non-administrators see the first line of an error message, without tracebacks or file paths.
 
 ### Models
 
@@ -269,6 +271,18 @@ A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_
 | `GET /models/{model_id}/explanations` | The stored explanation: importance and partial dependence curves, with its `status`. | Read |
 | `POST /models/{model_id}/contributions` | Each row's contributions: up to 100 `instances`, or `dataset_id` with `offset` and `limit`; optional `class_index`. | Read |
 | `POST /models/{model_id}/partial-dependence` | How the average output changes with `column`; optional `dataset_id`, `grid`, `rows`, `ice`, `class_index`. | Read |
+| `POST /models/{model_id}/input-search` | Searches for inputs that make the prediction high, low or close to a value (see [below](#input-search)). | Read |
+
+### Searching inputs {#input-search}
+
+`POST /models/{model_id}/input-search` takes `vary` (column to `{"min", "max", "integer"}` or `{"choices"}`), `goal` (`maximize`, `minimize` or `closest`, the last with `value`), for a classification `class_name`, and optionally `fixed` (column to value), `dataset_id` with `row` (a base row), `trials` (200 by default, at most 1000) and `candidates` (5, at most 20). A token needs only the `read` scope. The answer has the `candidates` (their `inputs` and `prediction`, the best first), the values `held` by the other columns, `typical_columns` (those held at a typical training value), `trials`, `stopped` (`trials`, or `time` after 10 seconds) and `warnings`. One search runs at a time. The rules are those of the [MCP tool](/docs/mcp#search-inputs).
+
+```sh
+curl -X POST http://localhost:8080/api/v1/models/1/input-search \
+  -H "Authorization: Bearer <your-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"vary": {"price": {"min": 100, "max": 500}, "channel": {"choices": ["web", "store"]}}, "goal": "maximize"}'
+```
 
 ### Python modules
 

@@ -97,15 +97,16 @@ Deleting a project removes its datasets, models, jobs and predictions for good, 
 
 ## API tokens
 
-A script can use Fione's [REST API](/docs/rest-api) or the [Python client](/guide/sdk) with an **API token** instead of a password. A token acts as you, with your role and your projects: anyone who has it can do what you can.
+A script can use Fione's [REST API](/docs/rest-api) or the [Python client](/guide/sdk) with an **API token** instead of a password. A token acts as you, within your role and your projects: anyone who has it can do what the token allows.
 
 ![The account page](./img/account.png)
 
 To create one, open the **Account** page and go to "API tokens":
 
 1. Enter a name that says what will use the token, for example `nightly report`.
-2. Choose **Create token**.
-3. Copy the token right away. It is shown only once, and Fione stores only a hash of it.
+2. Under **What the token may do**, leave out what it does not need, and give an **Expiry date** if it should stop working by itself (see below).
+3. Choose **Create token**.
+4. Copy the token right away. It is shown only once, and Fione stores only a hash of it.
 
 Send it as a bearer token:
 
@@ -115,9 +116,25 @@ curl -H "Authorization: Bearer <your-token>" http://localhost:8080/api/v1/auth/m
 
 The answer names the user the token belongs to and its role.
 
+### What a token may do, and for how long {#token-scopes}
+
+| Choice | Scope | What it allows |
+|---|---|---|
+| **Read** | `read` | Looking at things, predictions that store nothing included. Every token has it. |
+| **Change data** | `write` | Uploading and importing data, creating, deleting, running modules, batch prediction, explanation and export jobs, cancelling jobs and managing tokens. |
+| **Train** | `train` | Starting a training. |
+
+All three are selected unless you clear them. Scopes only take away: a token never does more than your role and your access to the project allow. Creating or changing accounts, uploading Python modules and importing models need all three. A token that creates a token can give it no more scopes and no later expiry than its own. A call the token does not cover answers `403` with the code `insufficient_scope`.
+
+A token with an **Expiry date** works until the end of that day (UTC) and is refused afterwards; without one it does not expire. The list on the Account page shows each token's scopes, when it was created, when it expires, when it was **Last used** (to within a minute) and whether it is **Active**, **Expired** or **Revoked**.
+
+### Programs that signed in {#connected-clients}
+
+An AI tool can also connect to [MCP](/docs/mcp#connecting-with-oauth) by having you sign in, without a token. Those programs are listed under **Connected MCP clients** on the Account page, where **Disconnect** ends their access at once.
+
 To stop a token from working, choose **Revoke** next to it and confirm. Scripts that use it fail at once, and this cannot be undone. Keep in mind that:
 
-- tokens do not expire, and Fione does not record when one was last used, so revoke the ones you no longer need;
+- a token without an expiry date works until it is revoked, so revoke the ones you no longer need;
 - setting a new password for a user does not revoke their tokens; if an account may be compromised, its owner revokes them on the **Account** page, or an administrator through the REST API (`GET /api/v1/tokens?user_id=<id>`, then `DELETE /api/v1/tokens/<token-id>`);
 - deleting a user deletes their tokens.
 

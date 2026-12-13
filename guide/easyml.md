@@ -81,7 +81,7 @@ If training hit an error, Fione keeps the best model it had by then and says so 
 
 ![The prediction result with the reasons for the first rows](./img/result.png)
 
-The **Predictions** page shows the first rows and offers the file for download (for `iris.csv`, **Download predict_iris.csv**). The file has a `predict` column with the predicted class, and one `p_<class>` column per class with its probability. For a regression model, `predict` is the predicted number. Fione warns when 5% or more of the rows have a value of a number column outside the range seen in training; check those predictions. The result is also stored in the project as a dataset of the kind **Predictions**.
+The **Predictions** page shows the first rows and offers the file for download (for `iris.csv`, **Download predict_iris.csv**). The file has a `predict` column with the predicted class, and one `p_<class>` column per class with its probability. For a regression model, `predict` is the predicted number, usually with its range in `predict_lower` and `predict_upper` (see [The range of a prediction](/guide/automl#prediction-range)). Fione warns when 5% or more of the rows have a value of a number column outside the range seen in training; check those predictions. The result is also stored in the project as a dataset of the kind **Predictions**.
 
 Under **Why these predictions**, Fione shows for the first 5 rows which columns moved each prediction most, starting from the average prediction.
 
