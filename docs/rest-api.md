@@ -254,6 +254,7 @@ A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_
 | `POST /projects/{project_id}/model-aliases/{name}/revert` | Points the name back at the previous model (`409` when there is none). | Write |
 | `DELETE /projects/{project_id}/model-aliases/{name}` | Removes the name. | Write |
 | `GET /models/{model_id}/export` | The model as a zip that can be imported again. | Read |
+| `GET /models/{model_id}/export/mlflow` | The model as a zip holding an [MLflow model directory](/guide/automl#export-mlflow) (`409` for a model trained with a text embedding backend, or whose files fail verification). | Read |
 | `POST /projects/{project_id}/models/import` | Imports an export zip (multipart `file`, optional `trust_foreign`). | Administrator |
 | `GET /models/{model_id}/serving` | The [Fione Serving](/docs/serving) bundle as a zip. | Read |
 | `GET /models/{model_id}/serving/info` | The command that serves the bundle, an example call and the files in the zip. | Read |
