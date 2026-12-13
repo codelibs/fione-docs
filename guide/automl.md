@@ -15,7 +15,7 @@ In the detailed view a project's menu also shows **Models** and **Jobs**, in add
 
 ## Look at your data {#data-analysis}
 
-Open **Datasets** in the project. Upload a CSV or JSON file (see [Installation](/guide/installation) for the formats) with **Upload a dataset** and choose the **Kind of data**:
+Open **Datasets** in the project. Upload a CSV, JSON, Excel or Parquet file (see [Installation](/guide/installation) for the formats) with **Upload a dataset** and choose the **Kind of data**:
 
 ![A dataset with its column statistics and charts](./img/dataset.png)
 
@@ -115,6 +115,14 @@ A metric that does not fit the prediction type or the values of the column to pr
 - MAPE and RMSPE weight each row by its share of the error, with a notice.
 - Balanced log loss delivers probabilities shifted to equal class priors; **Adjust for class sizes** is then ignored.
 - Quadratic weighted kappa of rounded predictions, on whole-number values with 3 to 50 different values, fits cut points so that the predictions are whole ratings.
+
+### Models and rows
+
+- **Algorithms to leave out**: the checked ones are not searched. At least one must remain; `TextEmbedding` counts only when a language-model backend is set.
+- **Row weight column**: a column of numbers of 0 or more that says how much each row counts, in training and in the scores (2: as two rows; 0: not at all). The column is not used as an input. A validation row counts in the scores about as often as its weight over the mean weight, so a row of far less than the mean may count in none and then has no kept prediction. It cannot be used together with extra training data.
+- **Prediction never falls as these rise** / **Prediction never rises as these rise**: monotone constraints on number columns, for a regression or two classes (there, on the probability of the class that comes second when the two names are sorted). Only the boosting models that hold to them (LightGBM, XGBoost, CatBoost) are searched and no derived feature is added, so the score can be lower.
+
+Scripts set these with `exclude_algorithms` (or `algorithms`, to name the only ones to search; one of the two at most), `weight_column` and `monotone_constraints`, such as `{"price": -1, "quality": 1}`. The algorithm names are `Linear`, `LightGBM`, `XGBoost`, `CatBoost`, `RandomForest`, `ExtraTrees`, `DeepLearning` and `TextEmbedding`.
 
 ### What to keep
 
@@ -243,6 +251,14 @@ A job's page shows its status, a progress bar and the elapsed time; for a traini
 **Jobs** in the project menu lists every job of the project: **Training**, **Prediction**, **Module**, **Model export** and **Explanation**. Filter by **Kind** and **Status** (**Queued**, **Running**, **Done**, **Failed** or **Cancelled**). The list shows when each job was created and started and how long it took, refreshes itself (every few seconds while something runs, every half minute otherwise), and offers **Stop** for an active job and **Delete** for a finished one, with a confirmation. **Delete all finished jobs** removes their logs too; the models and predictions they made are kept, and running and waiting jobs stay. All of this needs write access to the project; readers can look at the list.
 
 Explanation jobs, which are queued after each training (unless the server is set not to, see [Configuration](/docs/configuration)), appear in this list but not in the recent jobs on the project's overview page.
+
+## Try other values {#what-if}
+
+On the summary of a model, **Change one row's values and see the prediction** opens a form that starts with a row of the training data (**Start from row** picks another). Change some values and press **Predict**: the page shows the prediction of the row as it is beside the one of your values, with the class probabilities. An empty field is a gap. It tells what the model does with those values, not what changing them in the world would cause.
+
+## See the model as rules {#rules}
+
+On the summary of a model, **See roughly how the model decides** shows a small tree of at most three questions, fitted to what the model predicts for up to 2,000 rows of its training data. Each end of the tree gives a prediction, how many rows reach it and, for classification, the share of them the model puts in that class. Above the tree, the page says how often the rules agree with the model (for a number, how much of the difference between predictions they explain), measured on rows the tree was not made from. Read them as a sketch, and more cautiously the lower that figure is. Dates and columns of over 20 different values that are not numbers are left out and named.
 
 ## Models, leaderboards and scores {#models}
 
