@@ -75,6 +75,8 @@ The sum holds to rounding, except where the delivered prediction is adjusted aft
 
 The contributions are approximate. Each ensemble member contributes natively: TreeSHAP for LightGBM, XGBoost and CatBoost, path contributions for RandomForest and ExtraTrees, the exact coefficient times the distance from the training mean for Linear, LinearSpline, LinearWide and the TextLinear variants, that plus TreeSHAP of its trees for LinearBoost, LinearOpen and LinearValues, and integrated gradients for DeepLearning. They are converted to probabilities and combined over the ensemble. Exact Shapley values exist only for each booster on its own, before that conversion. A derived feature counts for the columns it reads, split equally when it reads several.
 
+For a model with [calibrated probabilities](/guide/automl#calibrated-probabilities), the contributions are those of the probabilities before the calibration, with what it changes shared among the columns in proportion to the size of their contributions. They still add up to the prediction.
+
 ### In the prediction results
 
 When you open the result of a prediction, a card, **Why these predictions**, explains the first 5 rows: for each row, the columns that moved the prediction most (top 5), with the column's value in that row and its effect in percentage points (or in the target's units), then **Other columns** together. It starts from the **Average prediction**. For a model that takes a while to explain, press **Show why** to compute the reasons when you ask. A model with very many columns and classes is not explained there.

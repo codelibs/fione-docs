@@ -88,6 +88,7 @@ predictions = fione.predict(project["id"], model_id, new_rows)  # a "predict" co
 | `time_window` | none | With `time_column`: validates on the last `nfolds` windows of this length of the time column (days for dates), each fold learning from every row before its window. A number above 0. |
 | `seed` | `0` | The same seed gives the same splits and search. |
 | `balance_classes` | `False` | Gives rare classes more weight while learning. |
+| `calibrate_probabilities` | `True` | For classification: scales the probabilities by one temperature where that lowers their log loss (see [Calibrated probabilities](/guide/automl#calibrated-probabilities)). |
 | `decision` | `"argmax"` | `"argmax"`, `"balanced"` (adjusts for class sizes; not together with `balance_classes`), `"tuned"` (fits the decision threshold to `sort_metric`; two classes, or `qwk` with ordered classes) or `"cost"` (the threshold with the lowest cost; two classes). Ignored for regression. |
 | `cost_miss`, `cost_false_alarm` | none | With `decision="cost"` only, and then both required: the cost of a row of the class listed last that is given the other class, and of the opposite (above 0, up to 1e12, in the same unit). |
 | `target_transform` | `"none"` | `"none"`, `"log1p"` or `"auto"`, which searches both ways, each with half of the time (regression only; ignored for classification). |
