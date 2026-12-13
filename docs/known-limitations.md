@@ -89,7 +89,7 @@ What Fione does not do, or does with a catch, grouped by topic. Read the section
 
 ### Forecasting several periods ahead {#forecasting}
 
-- **[`forecast_rows`](/guide/python-modules#forecasting) reads the dates, the series columns and the target only.** A price, a holiday or a promotion is left out, also where it is known ahead of time.
+- **[`forecast_rows`](/guide/python-modules#forecasting) reads the dates, the series columns, the target and the columns named in `known`.** A column in `known` must be settled before the date it describes; a value only measured afterwards makes the score far too good. The training screen leaves unchecked a `known` column that repeats the target; one that only follows it closely (a multiple of it) stays checked, with at most a warning. The series columns in `by` must never change within a series: one that does splits the series.
 - **Dates must be whole days, evenly spaced, and one per period of each series.** There is no hourly forecast, and no time counted in numbers. Data of working days only is read as daily: the weekends are empty periods, and are forecast too.
 - **One spacing for the whole table.** A series with two or more dates needs two of them one period apart, so a weekly series among daily ones is refused, as is a series that never has two periods in a row, and a table where fewer than one step in ten is one period long.
 - **Set the time column when you train.** The module cannot set it, and without it the score is far too good.
