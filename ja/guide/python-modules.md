@@ -116,6 +116,8 @@ description: Fione 組み込みの Python モジュール（結合、計算列�
 | `gmm_predict` | Gaussian mixture (assign clusters) | `module_model_id`（`gmm_train` の状態）、`probability`、`output_columns` |
 | `lowrank_train` | Low-rank projection (train) | `columns`、`method`（`svd` か `nmf`）、`n_components`（初期値 2）、`error`（初期値 `false`）、`seed`、`output_columns` |
 | `lowrank_predict` | Low-rank projection (project) | `module_model_id`（`lowrank_train` の状態）、`error`、`output_columns` |
+| `isolation_train` | Isolation forest (train) | `columns`、`n_estimators`（初期値 100）、`sample_size`（初期値 256）、`seed`、`output_columns` |
+| `isolation_predict` | Isolation forest (score) | `module_model_id`（`isolation_train` の状態）、`output_columns` |
 
 k-means と混合ガウス分布は `cluster` 列（0 からの番号）を追加します。`probability` を指定すると、混合ガウス分布はそのクラスターの確率の `cluster_probability` 列も追加します。低ランク分解は `component_1`、`component_2` などの列を追加します。`error` を指定すると、行と、成分から再構成した値との差の 2 乗和 `reconstruction_error` も追加します。結果にはこれらの列と、`output_columns` で指定した入力列だけが含まれます。`columns` が空のとき、`train` モジュールは数値列だけを読み、ID のように見える列と値が 1 つしかない列を除いて、読まなかった列の名前を通知で示します。それらを使うときは `columns` に列挙してください。欠損値は学習時の列の平均値で置き換えられます。選んだ列はすべて整数または浮動小数点の列（テキスト、日付、真偽値は不可）である必要があり、そうでないとジョブは失敗し、該当する列の名前が示されるので、数値列を `columns` に列挙してください。`nmf` には 0 以上の値が必要です。`gmm_train` は最大 200,000 行（サンプル。そのあとすべての行を割り当てます）で学習し、`power_transform`（Yeo-Johnson）で各列を正規分布に近づけてから学習することもできます。各クラスターの行数と当てはまりの BIC（同じ列で `n_components` を変えた実行どうしを比べるとき、小さいほど良い値）を通知に残します。`full` の混合は、`n_components` と列数の 2 乗の積が 250,000 を超えると受け付けません。`diag` にするか列を減らしてください。`predict` モジュールは、同じプロジェクトにある、対応する `train` モジュールの状態だけを受け付けます。
 
@@ -128,6 +130,8 @@ k-means と混合ガウス分布は `cluster` 列（0 からの番号）を追�
 ### 通常と違う行を見つける {#unusual-rows}
 
 どの行が通常と違うか（不正、故障など）を示す列がないときは、数値列で `lowrank_train` を学習し（`n_components` は列数より十分小さくし、`error` を指定）、調べる行に `error` を指定して `lowrank_predict` を実行し、`reconstruction_error` の大きい順に並べます。桁が大きく違う金額などの列は、先に `calc` の `log1p(amount)` で対数にします。通常と違う行にラベルがあるなら、そこから分類を学習するほうが、たいていはるかに良くなります。
+
+別の方法が `isolation_train` です。大部分の行が少数の方向に沿うことを前提にしません。数値列をランダムに分割し、0 から 1 の `anomaly_score` を追加します。少ない分割で 1 行に分かれる行ほど高くなります。大きい順に並べて使います。`isolation_predict` は、同じ木でほかの行を採点します。どこから異常とするかは利用者が決めます。
 
 ### 施策の効果を予測する（アップリフト） {#uplift}
 

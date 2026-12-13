@@ -116,6 +116,8 @@ These come as pairs: a `train` module learns from a dataset, and a `predict` mod
 | `gmm_predict` | Gaussian mixture (assign clusters) | `module_model_id` (a state from `gmm_train`), `probability`, `output_columns` |
 | `lowrank_train` | Low-rank projection (train) | `columns`, `method` (`svd` or `nmf`), `n_components` (default 2), `error` (default `false`), `seed`, `output_columns` |
 | `lowrank_predict` | Low-rank projection (project) | `module_model_id` (a state from `lowrank_train`), `error`, `output_columns` |
+| `isolation_train` | Isolation forest (train) | `columns`, `n_estimators` (default 100), `sample_size` (default 256), `seed`, `output_columns` |
+| `isolation_predict` | Isolation forest (score) | `module_model_id` (a state from `isolation_train`), `output_columns` |
 
 K-means and the Gaussian mixture add a `cluster` column (numbered from 0); with `probability`, the Gaussian mixture also adds `cluster_probability`, the probability of that cluster. The low-rank modules add `component_1`, `component_2` and so on; with `error`, also `reconstruction_error`, the sum of the squared differences between the row and what the components rebuild. The result holds only those columns, plus the input columns named in `output_columns`. With `columns` empty, a `train` module reads only the number columns, without those that look like an ID or hold one value, and a notice names what it left out; name them in `columns` to use them. Missing values are replaced by the column mean seen in training. Every chosen column must be an integer or float column (not text, a date or a boolean), or the job fails and names the offending columns, so list the numeric ones in `columns`. `nmf` needs values of 0 or more. `gmm_train` fits on at most 200,000 rows (a sample; every row is then assigned), can first make each column more normal with `power_transform` (Yeo-Johnson), and leaves a notice with the rows in each cluster and the BIC of the fit (lower is better when comparing runs with another `n_components` on the same columns). A `full` mixture is refused when `n_components` times the square of the number of columns passes 250,000; use `diag` or fewer columns. A `predict` module accepts only a state of its own `train` module from the same project.
 
@@ -128,6 +130,8 @@ Some questions have no task of their own and are answered with these modules and
 ### Finding unusual rows {#unusual-rows}
 
 To rank rows by how unusual they are (frauds, faults) when no column says which ones are: train `lowrank_train` on the number columns with `n_components` well below their number and `error` on, run `lowrank_predict` with `error` on the rows to check, and sort by `reconstruction_error`, largest first. Replace a column of amounts that spans several orders of magnitude by its logarithm first (`log1p(amount)` in `calc`). When some rows are labelled as unusual, a classification learned from them is usually far better.
+
+`isolation_train` is another way, which does not assume that most rows follow a few directions: it splits the number columns at random and adds `anomaly_score`, from 0 to 1, higher for a row that fewer splits single out. Sort by it, largest first; `isolation_predict` scores other rows with the same trees. What score is unusual enough is yours to choose.
 
 ### Predicting the effect of an action (uplift) {#uplift}
 
