@@ -54,7 +54,7 @@ print(fione.profile(project["id"], dataset["id"]))
 frame = fione.read(project["id"], dataset["id"])
 ```
 
-`create_project` and `upload` return the objects the API returns, as dicts: a project has an `id` (a text id such as `demo-1a2b3c`) and a dataset has a number `id`. `upload` takes the dataset `type` as its fourth argument: `"train"` (the default), `"test"` or `"predict"`.
+`create_project` and `upload` return the objects the API returns, as dicts: a project has an `id` (a text id such as `demo-1a2b3c`) and a dataset has a number `id`. `upload` takes a DataFrame, or the path of a file, which is sent as it is (CSV, JSON, Excel or Parquet, compressed with gzip or not). It takes the dataset `type` as its fourth argument: `"train"` (the default), `"test"` or `"predict"`.
 
 ## Train, wait, predict
 
@@ -129,7 +129,7 @@ The result has a `predict` column with the predicted value or class and, for cla
 |---|---|
 | `projects()`, `project(project_id)`, `create_project(name)` | The projects you can see, one project, or a new project (dicts). |
 | `datasets(project_id)`, `dataset(project_id, dataset_id)` | The datasets of a project, or one dataset with its column schema. |
-| `upload(project_id, df, name, type="train")` | The new dataset. |
+| `upload(project_id, data, name, type="train")` | The new dataset. |
 | `read(project_id, dataset_id)` | The dataset as a DataFrame. |
 | `preview(project_id, dataset_id, rows=50)` | The first rows (at most 200) as `{"columns": ..., "rows": ...}`. |
 | `profile(project_id, dataset_id)`, `column_profile(project_id, dataset_id, column)` | Statistics, histograms and correlations of the dataset, or the profile of one column. |

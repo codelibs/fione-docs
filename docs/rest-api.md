@@ -209,14 +209,14 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 | Method and path | What it does | Who |
 |---|---|---|
 | `GET /projects/{project_id}/datasets` | The project's datasets. | Read |
-| `POST /projects/{project_id}/datasets` | Uploads a CSV or JSON file, as it is or compressed with gzip, as multipart `name`, `type` and `file`. | Write |
+| `POST /projects/{project_id}/datasets` | Uploads a CSV, JSON, Excel (`.xlsx`) or Parquet file, as it is or compressed with gzip, as multipart `name`, `type` and `file`. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}` | One dataset with its column `schema`. | Read |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | Deletes the dataset. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}/download` | The dataset as UTF-8 CSV. | Read |
 | `GET /projects/{project_id}/datasets/{dataset_id}/preview?rows=50` | The first rows (at most 200) as `{"columns": [...], "rows": [[...]]}`. | Read |
 | `GET /projects/{project_id}/datasets/{dataset_id}/profile` | Column statistics, histograms and correlations of a sample of about 100,000 rows spread over the whole dataset (`n_rows` is the dataset's rows, `sample_rows` the rows profiled). With `?target=<column>`, also the leak suspects (`leak_suspects`, each with `kind` `exact` or `score`), `derived` (`{column, keys, share}`: the number column and the category columns the target looks computed from, or `null`) and `paired` (`{first, second, share}`: two columns that fix the target together, or `null`). | Read |
 | `GET /projects/{project_id}/datasets/{dataset_id}/columns/{column}` | The profile of one column. | Read |
-| `PUT /uploads/{token}` | Takes the raw CSV or JSON file as the body for a one-time upload URL from the MCP tool `create_upload_url` (see [MCP](/guide/mcp)); answers like a dataset upload. No API token: the URL is the credential. An unknown, used or expired URL, or MCP or its tools that change things off, answers 404; a file over the limit 413, a CSV or JSON file that does not parse 422 `invalid_csv`. | Holder of the URL |
+| `PUT /uploads/{token}` | Takes the raw file (CSV, JSON, Excel or Parquet) as the body for a one-time upload URL from the MCP tool `create_upload_url` (see [MCP](/guide/mcp)); answers like a dataset upload. No API token: the URL is the credential. An unknown, used or expired URL, or MCP or its tools that change things off, answers 404; a file over the limit 413, a CSV or JSON file that does not parse 422 `invalid_csv`. | Holder of the URL |
 | `POST /runs/{token}` | Takes the multipart files `train` and `predict` for the one-time URL of the MCP tool `train_and_predict` (see [MCP](/docs/mcp#train-and-predict)), starts the training and answers `202`. No API token: the URL is the credential. An unusable URL, or MCP or its tools that change things off, answers 404; files already sent 409 `already_sent`; a missing or unreadable file, or a training that is refused, 422. | Holder of the URL |
 | `GET /runs/{token}` | The status of that run as plain text: `202` while it runs, `409` before the files are sent, `422` with the job page when the training or prediction fails; then its summary (`200`). | Holder of the URL |
 | `GET /runs/{token}/predictions.csv` | The predictions of that run; `202` until they are ready. | Holder of the URL |
