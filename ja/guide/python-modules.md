@@ -118,7 +118,7 @@ description: Fione 組み込みの Python モジュール（結合、計算列�
 | `lowrank_predict` | Low-rank projection (project) | `module_model_id`（`lowrank_train` の状態）、`error`、`output_columns` |
 | `isolation_train` | Isolation forest (train) | `columns`、`n_estimators`（初期値 100）、`sample_size`（初期値 256）、`seed`、`output_columns` |
 | `isolation_predict` | Isolation forest (score) | `module_model_id`（`isolation_train` の状態）、`output_columns` |
-| `uplift_train` | Uplift (train) | `target`、`treatment`、`columns`（空ならほかのすべての列）、`seed`、`output_columns` |
+| `uplift_train` | Uplift (train) | `target`、`treatment`、`columns`（空なら、ほかの列のうち読めるものすべて）、`seed`、`output_columns` |
 | `uplift_predict` | Uplift (predict) | `module_model_id`（`uplift_train` の状態）、`output_columns` |
 | `uplift_curve` | Uplift curve | `score`、`treatment`、`target` |
 
@@ -142,7 +142,7 @@ k-means と混合ガウス分布は `cluster` 列（0 からの番号）を追�
 
 数値列とテキスト列なら、組み込みの 3 つのモジュールでできます。
 
-- `uplift_train` は、結果（`target`: 1 と 0、または数値）と、施策の有無の列（`treatment`: 1 と 0）を指定します。施策を行った行と行わなかった行から別々のモデルを学習し、各行に `uplift`、`outcome_if_treated`、`outcome_if_not` を付けます。学習に使った行は、その行を学習していないモデルで採点します。ID の列と、施策の後に記録された列は `columns` に入れないでください。入力は数値か、値が 1,000 種類以下のテキストです。各群は 20 行以上必要です。
+- `uplift_train` は、結果（`target`: 1 と 0、または数値）と、施策の有無の列（`treatment`: 1 と 0）を指定します。施策を行った行と行わなかった行から別々のモデルを学習し、各行に `uplift`、`outcome_if_treated`、`outcome_if_not` を付けます。学習に使った行は、その行を学習していないモデルで採点します。ID の列と、施策の後に記録された列は `columns` に入れないでください。入力は数値か、値が 1,000 種類以下のテキストです。`columns` が空の場合、日付などそれ以外の列は除き、ジョブが列名を示します。各群は 20 行以上必要です。
 - `uplift_predict` は、そのモデルでほかの行を採点します。
 - `uplift_curve` は、テストの行で順位付けの良さを測ります。`score` に順位付けする列を、あわせて `treatment` と `target` を指定します。上位 1 % ごとに `uplift`、`qini`（未実施の割合を超えて得られた結果の数）、`qini_random` を返し、ジョブの通知に AUUC と Qini 係数を示します。ランダムな順なら 0 で、順位付けが良いほど大きくなります。ここでも各群は 20 行以上必要で、上位の行に片方の群がないあいだは `uplift` と `qini` は 0 です。学習に使った行で測るときは、`uplift_train` の `output_columns` で `treatment` と `target` を結果に残します。
 

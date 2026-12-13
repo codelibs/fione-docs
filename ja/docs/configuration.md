@@ -49,6 +49,7 @@ Compose 構成で `docker/.env` が効くのは、[Compose の変数](#compose-�
 | `FIONE_TRUST_PROXY` | `false` | クライアントアドレスとホストを `X-Forwarded-For` / `X-Forwarded-Host` から取ります (最後の値、つまりプロキシが追加した値)。 | これらのヘッダーを付けるリバースプロキシの背後でのみ `true`。 |
 | `FIONE_SETUP_TOKEN` | 未設定 | 最初の管理者を作成するトークン (16 文字以上)。未設定のときは Fione が生成し、管理者ができるまで起動のたびにログへ出力します。 | 自分で決めたいとき (`docker/.env`)。 |
 | `FIONE_PUBLIC_URL` | 未設定 | ブラウザから見た Fione 自身のオリジン (`scheme://host[:port]`、パスなし)。例: `https://fione.example.com`。MCP エンドポイントは、ブラウザからのリクエスト (`Origin`) をこのオリジンと `localhost`、`127.0.0.1`、`[::1]` からのものだけ受け付けます。 | ブラウザ上の MCP クライアントが別のアドレスで Fione に接続するとき。TLS プロキシの背後では `https` のオリジンを指定してください。Fione には分かりません。また、MCP クライアントが受け取る一度だけの URL (`create_upload_url`、`train_and_predict`) のアドレスにもなります。未設定のときはリクエストの `Host` が使われ (`FIONE_TRUST_PROXY` の影響は受けません)、リバースプロキシが内部の名前に書き換えていることがよくあります。 |
+| `FIONE_HISTORY_RETENTION_DAYS` | `365` | [操作履歴](/ja/guide/users-sharing#operation-history)を保存する日数。1 以上。これより古い行は、次の行を書き込むときに削除されます。 | 保存期間を長くする、または短くするとき。 |
 
 ### アシスタント (言語モデル) と MCP
 

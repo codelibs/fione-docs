@@ -169,6 +169,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 |---|---|---|
 | `GET /health` | Liveness: `{"status": "ok", "version": "..."}`. | Anyone, no token |
 | `GET /system/status` | Version, image tag, storage kind, job runner state, queued and running job counts, and the language model's status. | Signed in |
+| `GET /system/history` | The [operation history](/guide/users-sharing#operation-history), newest first: `{"total": n, "items": [...]}`. `limit` (1 to 1000, default 50) and `offset` select the rows. | Administrator |
 
 ### Authentication
 
@@ -208,14 +209,14 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 | Method and path | What it does | Who |
 |---|---|---|
 | `GET /projects/{project_id}/datasets` | The project's datasets. | Read |
-| `POST /projects/{project_id}/datasets` | Uploads a CSV or JSON file, as it is or compressed with gzip, as multipart `name`, `type` and `file`. | Write |
+| `POST /projects/{project_id}/datasets` | Uploads a CSV, JSON, Excel (`.xlsx`) or Parquet file, as it is or compressed with gzip, as multipart `name`, `type` and `file`. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}` | One dataset with its column `schema`. | Read |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | Deletes the dataset. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}/download` | The dataset as UTF-8 CSV. | Read |
 | `GET /projects/{project_id}/datasets/{dataset_id}/preview?rows=50` | The first rows (at most 200) as `{"columns": [...], "rows": [[...]]}`. | Read |
 | `GET /projects/{project_id}/datasets/{dataset_id}/profile` | Column statistics, histograms and correlations of a sample of about 100,000 rows spread over the whole dataset (`n_rows` is the dataset's rows, `sample_rows` the rows profiled). With `?target=<column>`, also the leak suspects (`leak_suspects`, each with `kind` `exact` or `score`), `derived` (`{column, keys, share}`: the number column and the category columns the target looks computed from, or `null`) and `paired` (`{first, second, share}`: two columns that fix the target together, or `null`). | Read |
 | `GET /projects/{project_id}/datasets/{dataset_id}/columns/{column}` | The profile of one column. | Read |
-| `PUT /uploads/{token}` | Takes the raw CSV or JSON file as the body for a one-time upload URL from the MCP tool `create_upload_url` (see [MCP](/guide/mcp)); answers like a dataset upload. No API token: the URL is the credential. An unknown, used or expired URL, or MCP or its tools that change things off, answers 404; a file over the limit 413, a CSV or JSON file that does not parse 422 `invalid_csv`. | Holder of the URL |
+| `PUT /uploads/{token}` | Takes the raw file (CSV, JSON, Excel or Parquet) as the body for a one-time upload URL from the MCP tool `create_upload_url` (see [MCP](/guide/mcp)); answers like a dataset upload. No API token: the URL is the credential. An unknown, used or expired URL, or MCP or its tools that change things off, answers 404; a file over the limit 413, a CSV or JSON file that does not parse 422 `invalid_csv`. | Holder of the URL |
 | `POST /runs/{token}` | Takes the multipart files `train` and `predict` for the one-time URL of the MCP tool `train_and_predict` (see [MCP](/docs/mcp#train-and-predict)), starts the training and answers `202`. No API token: the URL is the credential. An unusable URL, or MCP or its tools that change things off, answers 404; files already sent 409 `already_sent`; a missing or unreadable file, or a training that is refused, 422. | Holder of the URL |
 | `GET /runs/{token}` | The status of that run as plain text: `202` while it runs, `409` before the files are sent, `422` with the job page when the training or prediction fails; then its summary (`200`). | Holder of the URL |
 | `GET /runs/{token}/predictions.csv` | The predictions of that run; `202` until they are ready. | Holder of the URL |
@@ -227,7 +228,8 @@ Training, prediction, explanation, module and export runs are all jobs. Submitti
 | Method and path | What it does | Who |
 |---|---|---|
 | `POST /projects/{project_id}/jobs/automl` | Trains on a `train` dataset: `dataset_id`, `config` (with `target`), optional `name` and optional `extra_dataset_ids`, up to 10 other `train` datasets of the project whose rows are only learned from, never validated (see [Extra training data](/guide/automl#extra-training-data)). | Write |
-| `POST /projects/{project_id}/jobs/batch-predict` | Predicts a dataset with a model: `model_id`, `dataset_id`, optional `include_columns`, `name`, `include_contributions`. | Write |
+| `POST /projects/{project_id}/jobs/batch-predict` | Predicts a dataset with a model: `model_id` or `model_alias` (a name such as `production`), `dataset_id`, optional `include_columns`, `name`, `include_contributions`. | Write |
+| `POST /models/{model_id}/retrain` | Trains on another `train` dataset (`dataset_id`, optional `name`) with the settings of the model; the new model records it as `parent_model_id`. | Write |
 | `POST /projects/{project_id}/jobs/explain` | Computes a model's stored explanation again: `model_id`, optional `dataset_id`. | Write |
 | `POST /projects/{project_id}/jobs/module` | Runs a [Python module](/guide/python-modules): `module_id`, `dataset_id`, `params`, optional `name`. | Write |
 | `POST /projects/{project_id}/jobs/export` | Exports every model of the project into one zip; download it from `GET /projects/{project_id}/exports/{job_id}` when done. One at a time per project (`409` otherwise). | Read |
@@ -247,7 +249,13 @@ A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_
 | `GET /projects/{project_id}/models` | The project's models with their metrics. | Read |
 | `GET /models/{model_id}` | One model with its configuration, leaderboard, trials and variable importance. | Read |
 | `DELETE /models/{model_id}` | Deletes the model. | Write |
+| `PATCH /models/{model_id}` | Renames or describes the model: `name`, `description`; a field left out stays. | Write |
+| `GET /projects/{project_id}/model-aliases` | The project's model names, such as `production`, and the model each points at. | Read |
+| `PUT /projects/{project_id}/model-aliases/{name}` | Points a name at a model (`model_id`); the one it left is `previous_model_id`. | Write |
+| `POST /projects/{project_id}/model-aliases/{name}/revert` | Points the name back at the previous model (`409` when there is none). | Write |
+| `DELETE /projects/{project_id}/model-aliases/{name}` | Removes the name. | Write |
 | `GET /models/{model_id}/export` | The model as a zip that can be imported again. | Read |
+| `GET /models/{model_id}/export/mlflow` | The model as a zip holding an [MLflow model directory](/guide/automl#export-mlflow) (`409` for a model trained with a text embedding backend, or whose files fail verification). | Read |
 | `POST /projects/{project_id}/models/import` | Imports an export zip (multipart `file`, optional `trust_foreign`). | Administrator |
 | `GET /models/{model_id}/serving` | The [Fione Serving](/docs/serving) bundle as a zip. | Read |
 | `GET /models/{model_id}/serving/info` | The command that serves the bundle, an example call and the files in the zip. | Read |

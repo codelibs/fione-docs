@@ -15,7 +15,7 @@ In the detailed view a project's menu also shows **Models** and **Jobs**, in add
 
 ## Look at your data {#data-analysis}
 
-Open **Datasets** in the project. Upload a CSV or JSON file (see [Installation](/guide/installation) for the formats) with **Upload a dataset** and choose the **Kind of data**:
+Open **Datasets** in the project. Upload a CSV, JSON, Excel or Parquet file (see [Installation](/guide/installation) for the formats) with **Upload a dataset** and choose the **Kind of data**:
 
 ![A dataset with its column statistics and charts](./img/dataset.png)
 
@@ -115,6 +115,15 @@ A metric that does not fit the prediction type or the values of the column to pr
 - MAPE and RMSPE weight each row by its share of the error, with a notice.
 - Balanced log loss delivers probabilities shifted to equal class priors; **Adjust for class sizes** is then ignored.
 - Quadratic weighted kappa of rounded predictions, on whole-number values with 3 to 50 different values, fits cut points so that the predictions are whole ratings.
+
+### Models and rows
+
+- **Algorithms to leave out**: the checked ones are not searched. At least one must remain; `TextEmbedding` counts only when a language-model backend is set.
+- **Row weight column**: a column of numbers of 0 or more that says how much each row counts, in training and in the scores (2: as two rows; 0: not at all). The column is not used as an input. A validation row counts in the scores about as often as its weight over the mean weight, so a row of far less than the mean may count in none and then has no kept prediction. It cannot be used together with extra training data.
+- **Prediction never falls as these rise** / **Prediction never rises as these rise**: monotone constraints on number columns, for a regression or two classes (there, on the probability of the class that comes second when the two names are sorted). Only the boosting models that hold to them (LightGBM, XGBoost, CatBoost) are searched and no derived feature is added, so the score can be lower.
+- **Each input on its own (additive model)**: no two inputs meet in the model, so it is a sum of one curve per input (in log-odds for classes, in log(1 + value) with a log target), and no input changes how another acts on that sum. The **Explain** tab draws predictions, not the sum: for classes, for a log target, or where a prediction is kept from going below 0 or rounded, the curve of an input can still differ from row to row. Only LightGBM is searched, no derived feature is added, and with classes the one best model is kept in place of an ensemble, so the score can be lower.
+
+Scripts set these with `exclude_algorithms` (or `algorithms`, to name the only ones to search; one of the two at most), `weight_column`, `monotone_constraints`, such as `{"price": -1, "quality": 1}`, and `additive`. The algorithm names are `Linear`, `LightGBM`, `XGBoost`, `CatBoost`, `RandomForest`, `ExtraTrees`, `DeepLearning` and `TextEmbedding`.
 
 ### What to keep
 
@@ -244,9 +253,23 @@ A job's page shows its status, a progress bar and the elapsed time; for a traini
 
 Explanation jobs, which are queued after each training (unless the server is set not to, see [Configuration](/docs/configuration)), appear in this list but not in the recent jobs on the project's overview page.
 
+## Try other values {#what-if}
+
+On the summary of a model, **Change one row's values and see the prediction** opens a form that starts with a row of the training data (**Start from row** picks another). Change some values and press **Predict**: the page shows the prediction of the row as it is beside the one of your values, with the class probabilities. An empty field is a gap. It tells what the model does with those values, not what changing them in the world would cause.
+
+## See the model as rules {#rules}
+
+On the summary of a model, **See roughly how the model decides** shows a small tree of at most three questions, fitted to what the model predicts for up to 2,000 rows of its training data. Each end of the tree gives a prediction, how many rows reach it and, for classification, the share of them the model puts in that class. Above the tree, the page says how often the rules agree with the model (for a number, how much of the difference between predictions they explain), measured on rows the tree was not made from. Read them as a sketch, and more cautiously the lower that figure is. Dates and columns of over 20 different values that are not numbers are left out and named.
+
 ## Models, leaderboards and scores {#models}
 
 **Models** lists every model trained or imported in the project: its name, a rating of 1 to 5 stars, the type (classification or regression), the best algorithm, the main score, why training stopped (**The maximum run time was reached**, **Enough models were tried**, **The models stopped getting better**, **Training was stopped** or **An error ended training early**), and when it was trained, with a link to its job. The list is ordered by rating, then newest first, because the scores of different models use different measures. With write access you can delete a model: it can no longer predict, while predictions already made are kept. Below the list, a chart compares the models of each type. See [EasyML](/guide/easyml) for how the rating is calculated.
+
+With two or more models, **Compare two models** shows two of them side by side: their scores, with the better one marked and the change from the first to the second, the training settings that differ, and the input columns that only one of them uses. It warns when the models were trained on different data. Models that make different kinds of prediction, or predict different columns, have no scores side by side.
+
+On a model's page, **Names and description** gives the model a name such as `production`. A name points at one model of the project: setting it on another model moves it, and **Go back to model** returns it to the one it left. A program can predict with the name instead of a model id (`model_alias`), so it need not change when the name moves to another model that reads the same columns. The same card renames the model and describes it. With the REST API, the names are under `/api/v1/projects/{project_id}/model-aliases`.
+
+**Train again**, on the same page, trains on the training data you choose with the settings this model was trained with. The new model shows which model its settings were taken from. No name moves: compare the two models, then move the name when you are ready. With the REST API, this is `POST /api/v1/models/{model_id}/retrain`.
 
 ![The model list](./img/models.png)
 
@@ -267,6 +290,18 @@ The cross-validation scores are slightly optimistic; data held back from trainin
 
 **Import a model** on the **Models** page (administrators only) adds a zip made by **Export** (one model; unpack an **Export all models** zip and import its `model-<id>.zip` files one by one), from this or another Fione installation, to the project. A model file can run code on the server when it is loaded, so Fione loads only models whose signature was made by this installation. For a model from another installation, an administrator who knows where the file comes from can tick **Trust a model from another Fione installation**. The model is then marked **Imported, unverified**, and the web pages do not open it to explain it; only an explanation job can. An export may be at most 512 MiB.
 
+### Use a model in MLflow {#export-mlflow}
+
+**Export (MLflow)** on a model's page downloads a zip holding an MLflow model directory, with the code that predicts, the model files and the server's Python and library versions. It loads without Fione installed:
+
+```bash
+unzip churn-1.zip
+pip install -r churn-1/requirements.txt   # with the Python version in churn-1/MLmodel
+mlflow models serve -m churn-1 --env-manager local -p 5000
+```
+
+`mlflow.pyfunc.load_model("churn-1")` loads it in Python. Give it a table with the model's input columns; it returns `predict` and, for classification, `p_<class>`. It has no signature, and LightGBM needs the system's OpenMP library. Loading a model runs code from the directory, so load only exports you made or trust. The directory cannot be imported back into Fione; use **Export** for that. A model trained with a text embedding backend is not offered for this download.
+
 ## Batch predictions {#batch-predictions}
 
 On a model's page, press **Make predictions** (you need write access).
@@ -279,6 +314,8 @@ On a model's page, press **Make predictions** (you need write access).
 The result page warns when a number column of the rows to predict lies outside the range of the training rows on 5% of the rows or more: there the model extrapolates, which its validation could not test.
 
 The result has a `predict` column (the predicted class or value) and, for classification, one `p_<class>` column per class with its probability. The result is also saved as a dataset of the kind **Predictions**, named `predict_<name>` after the data it came from, so you can find it again under **Datasets**.
+
+When the data to predict holds the column to predict too, the prediction is also scored: the result page shows each metric on these rows next to the one of the cross-validation, with the rows compared and the rows left out for having no usable value. The job's result carries them as `scores`. Use rows the model did not learn from; scores on training rows are far too good. No scores are given for a dataset the model was trained on. A model trained with a weight column weights the scores by that column when the data holds it with a number of 0 or more on every row. A cross-validation value measured in another way (weighted rows and data without the weight column, or a rating given by cut points) is not shown next to them.
 
 ## Next steps
 

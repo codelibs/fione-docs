@@ -54,7 +54,7 @@ print(fione.profile(project["id"], dataset["id"]))
 frame = fione.read(project["id"], dataset["id"])
 ```
 
-`create_project` と `upload` は、API が返す内容を辞書として返します。プロジェクトの `id` は `demo-1a2b3c` のような文字列、データセットの `id` は数値です。`upload` の 4 番目の引数でデータセットの `type` を指定できます。`"train"`（初期値）、`"test"`、`"predict"` のどれかです。
+`create_project` と `upload` は、API が返す内容を辞書として返します。プロジェクトの `id` は `demo-1a2b3c` のような文字列、データセットの `id` は数値です。`upload` には DataFrame か、そのまま送るファイルのパス (CSV、JSON、Excel、Parquet。gzip 圧縮の有無は問いません) を渡します。4 番目の引数でデータセットの `type` を指定できます。`"train"`（初期値）、`"test"`、`"predict"` のどれかです。
 
 ## 学習・待機・予測
 
@@ -119,7 +119,7 @@ Web アプリの学習画面にも同じ設定があります（[AutoML 画面](
 
 ### 予測
 
-`predict(project_id, model_id, df, *, include_columns=None, timeout=None)` は、DataFrame を一時的なデータセットとしてアップロードし、サーバー上で予測し、結果を行の順序どおりに読み戻して、一時的なデータセットを削除します。予測が失敗したりタイムアウトしたりしたときも、アップロードしたデータセットは削除されます。`timeout` 秒後には、バッチ予測のジョブをキャンセルして `TimeoutError` を送出します。ジョブが失敗したときは `JobFailed` を送出します。プロジェクトへの書き込み権限が必要です。
+`predict(project_id, model_id, df, *, include_columns=None, timeout=None)` は、DataFrame を一時的なデータセットとしてアップロードし、サーバー上で予測し、結果を行の順序どおりに読み戻して、一時的なデータセットを削除します。予測が失敗したりタイムアウトしたりしたときも、アップロードしたデータセットは削除されます。`timeout` 秒後には、バッチ予測のジョブをキャンセルして `TimeoutError` を送出します。ジョブが失敗したときは `JobFailed` を送出します。プロジェクトへの書き込み権限が必要です。`model_id` には `"production"` などの名前も指定できます。
 
 結果には、予測値またはクラスを表す `predict` 列があり、分類ではクラスごとの確率を表す `p_<クラス名>` 列も付きます。既定では入力列が続きます。一部だけを含めたいときは `include_columns=[...]` を渡します。結果のデータセット（名前は `predict_sdk_predict_<8 文字>`）はプロジェクトに残るので、プロジェクトのデータセットからあとで見つけられます。不要になったものは削除してください。
 
@@ -129,7 +129,7 @@ Web アプリの学習画面にも同じ設定があります（[AutoML 画面](
 |---|---|
 | `projects()`、`project(project_id)`、`create_project(name)` | 見られるプロジェクト一覧、1 つのプロジェクト、新しいプロジェクト（辞書）。 |
 | `datasets(project_id)`、`dataset(project_id, dataset_id)` | プロジェクトのデータセット一覧、または列のスキーマ付きの 1 つのデータセット。 |
-| `upload(project_id, df, name, type="train")` | 新しいデータセット。 |
+| `upload(project_id, data, name, type="train")` | 新しいデータセット。 |
 | `read(project_id, dataset_id)` | データセットの DataFrame。 |
 | `preview(project_id, dataset_id, rows=50)` | 先頭の行（最大 200）を `{"columns": ..., "rows": ...}` の形で。 |
 | `profile(project_id, dataset_id)`、`column_profile(project_id, dataset_id, column)` | データセットの統計量・ヒストグラム・相関、または 1 列のプロファイル。 |
@@ -137,6 +137,10 @@ Web アプリの学習画面にも同じ設定があります（[AutoML 画面](
 | `models(project_id)` | プロジェクトのモデルが 1 行ずつ入った DataFrame。 |
 | `model(model_id)` | 指標、設定、リーダーボード、変数の重要度を含む 1 つのモデル。 |
 | `leaderboard(model_id)` | AutoML が試したモデルが良い順に 1 行ずつ入った DataFrame。 |
+| `retrain(model_id, dataset_id, name=None)` | モデルと同じ設定で別の `train` データセットを学習する `Job`。 |
+| `update_model(model_id, name=None, description=None)` | 名前や説明を変えたモデル。 |
+| `set_model_alias(project_id, name, model_id)`、`model_aliases(project_id)` | `production` などの名前をモデルに付けた結果(`previous_model_id` 付き)、またはプロジェクトの名前の一覧。 |
+| `revert_model_alias(project_id, name)`、`delete_model_alias(project_id, name)` | 直前のモデルに戻した名前、またはなし。 |
 
 ## モジュール
 

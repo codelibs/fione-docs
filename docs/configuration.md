@@ -49,6 +49,7 @@ Read by the `fione` container at start. Booleans accept `true` / `false`.
 | `FIONE_TRUST_PROXY` | `false` | Takes the client address and host from `X-Forwarded-For` / `X-Forwarded-Host` (the last value, the one your proxy added). | Set `true` only behind a reverse proxy that sets these headers. |
 | `FIONE_SETUP_TOKEN` | unset | The token that creates the first administrator, at least 16 characters. When unset, Fione generates one and writes it to the log at every start until an administrator exists. | To choose it yourself (`docker/.env`). |
 | `FIONE_PUBLIC_URL` | unset | Fione's own origin as browsers reach it (`scheme://host[:port]`, no path), for example `https://fione.example.com`. The MCP endpoint accepts browser requests (`Origin`) only from this origin and from `localhost`, `127.0.0.1` or `[::1]`. | When a browser-based MCP client reaches Fione at another address. Behind a TLS proxy, give the `https` origin: Fione cannot tell it. Also the address in the one-time URLs that MCP clients get (`create_upload_url`, `train_and_predict`); without it they use the `Host` of the request (`FIONE_TRUST_PROXY` does not change this), which a reverse proxy often rewrites to an internal name. |
+| `FIONE_HISTORY_RETENTION_DAYS` | `365` | How many days the [operation history](/guide/users-sharing#operation-history) is kept. At least 1; older rows are deleted when the next one is written. | To keep it longer or shorter. |
 
 ### Assistant (language model) and MCP
 
