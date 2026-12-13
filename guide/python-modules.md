@@ -1,11 +1,11 @@
 ---
 title: Python modules for data operations
-description: Run Fione's built-in Python modules (joins, calculated columns, lags, rolling statistics, k-means) on a dataset, or upload your own as an administrator.
+description: Run Fione's built-in Python modules (joins, calculated columns, forecast rows, text mining, k-means) on a dataset, or upload your own as an administrator.
 ---
 
 # Python modules for data operations
 
-A **Python module** is a data operation that runs as a job on the server: it takes a dataset and a few parameters and produces a new dataset. Fione comes with built-in modules for common table operations (joins, reshaping, calculated columns, values from earlier times, rolling statistics, ranks), k-means and Gaussian mixture clustering and low-rank factorization, and administrators can upload their own.
+A **Python module** is a data operation that runs as a job on the server: it takes a dataset and a few parameters and produces a new dataset. Fione comes with built-in modules for common table operations (joins, reshaping, calculated columns, values from earlier times, rolling statistics, ranks, the rows of a forecast several periods ahead), k-means and Gaussian mixture clustering, low-rank factorization and text mining (Japanese included), and administrators can upload their own.
 
 A module never changes its input. Its result is saved as a new dataset in the same project, so you can inspect it, train on it or feed it to another module.
 
@@ -17,7 +17,13 @@ Open the account menu and choose **Python modules**. Administrators always see t
 
 Everyone who can sign in can see the list. Running a module needs write access to the project, and uploading or deleting one needs the administrator role.
 
-Modules run as jobs through the [Python client](/guide/sdk), the [REST API](/docs/rest-api) or an [MCP client](/guide/mcp); the page itself is the catalogue. The **Join datasets** card of a project proposes a join for you to confirm, with no language model (see [Join datasets](/guide/automl#join-datasets)); so can the optional [assistant](/guide/assistant).
+Modules run as jobs, started [from the web app](#run-from-the-web-app) or through the [Python client](/guide/sdk), the [REST API](/docs/rest-api) or an [MCP client](/guide/mcp). The **Join datasets** card of a project proposes a join for you to confirm, with no language model (see [Join datasets](/guide/automl#join-datasets)); so can the optional [assistant](/guide/assistant).
+
+## Run a module from the web app {#run-from-the-web-app}
+
+With write access to the project, open a dataset, press **Run a module** and choose one; or press **Run** next to a module on the **Python modules** page and then pick the dataset.
+
+The form has one field for each of the module's parameters, named as on this page and in the API. It offers the dataset's columns where a parameter names columns, the project's datasets for a second dataset, and the trained module models for a `predict` module. A list takes one value per line, and a field left empty takes the module's default. Press **Run the module** to start the job. When it is done, **See the result** opens the new dataset. If it fails, **Back to the module settings** shows the form as you filled it in, with the job's message.
 
 ## Kinds of modules
 
@@ -54,8 +60,9 @@ The result of a `predict` module is saved as a dataset of type `predict`; the re
 | `lag` | Add values from earlier times | Adds the values of `columns` at earlier times of `time`. See [Time and order](#time-and-order). |
 | `rolling` | Add statistics of nearby values | Adds statistics of `columns` over the rows before, around or after each row in `order`. See [Time and order](#time-and-order). |
 | `rank` | Add the rank within a group | Adds the rank of `column` within each group of `by`. See [Time and order](#time-and-order). |
+| `forecast_rows` | Rows to forecast several periods ahead | Makes the rows that one model learns from, and predicts, to forecast a number for several periods. See [Forecasting several periods ahead](#forecasting). |
 | `split` | Split into train, valid and test | Returns one `part` (`train`, `valid` or `test`) of a random split by `train_ratio`, `valid_ratio`, `test_ratio` (relative weights, 70, 15 and 15 by default) and `seed`. Rows keep their order. |
-| `tokenize` | Tokenize text | Splits a text column (`target_column`) into one token per row, with an empty row after each document. `mode` is `word` (runs of letters, digits and `_`; the default), `whitespace` or `delimiter` (with `delimiter`). |
+| `tokenize` | Tokenize text | Splits a text column (`target_column`) into one word per row, with an empty row after each text. `mode` decides how to split, as for [text mining](#text-mining). |
 
 `row_conditions` is a text such as `age >= 30 & country == JP`: terms of the form `column operator value` (operators `==`, `!=`, `<`, `<=`, `>`, `>=`, with a space on each side) or `column is empty` / `column is not empty`, joined by `&` (and) and `|` (or); `&` binds tighter. Parentheses are not supported. A value with spaces, `&` or `|` is written in quotes (`country == "Trinidad & Tobago"`; quotes are optional otherwise), and the job notes a text value that no row of the column holds. An empty cell never matches a comparison, not even `!=`. An empty text matches every row. A date column is compared with a date written year-month-day: `ordered >= 2015-07-01`, or `ordered < 2015-07-01 08:30` with a time of day (without one it is midnight, in the time zone of the column if it has one). `replace` writes such a date into a date column the same way.
 
@@ -103,6 +110,50 @@ A result that comes out infinite (division by zero, `log(0)`) is left empty, and
 - `stats` is a comma-separated list from `mean`, `std`, `min`, `max`, `sum` and `count` (`mean` by default).
 
 `rank` adds `<column>_rank`, a percentile from 1/n to 1 (`how` `percent`, the default), or `<column>_dense_rank`, 1, 2, 3 with ties sharing a rank (`how` `dense`), within each group of `by`. With `among`, each group of `among` is first reduced to its mean and ranked as one.
+
+### Mining a text column {#text-mining}
+
+These modules read the words of a text column (`target_column`). They describe the text; [training reads text columns](/guide/automl#text-columns) on its own.
+
+| Id | Name | What it makes |
+|---|---|---|
+| `term_frequency` | Term frequency and TF-IDF | A table of `term`, `count`, `documents` (the rows that hold it) and `tfidf` (the count times a weight that is larger for a word found in few rows), over the whole column or for each value of `group_column`. It keeps the `max_terms` (1000) most frequent words. |
+| `cooccurrence` | Word co-occurrence | Pairs of words found in the same rows: `term_1`, `term_2`, the number of rows (`documents`) and the Jaccard similarity (`jaccard`). Only the `max_terms` (500, at most 2000) words in the most rows are paired; a pair needs `min_documents` (2) rows, and at most `max_pairs` (1000) are kept. |
+| `topics_train` | Topics (train) | Finds `n_topics` (5, at most 100) groups of words that go together. Each row gets its main `topic`, that topic's `topic_words` and a weight for each topic (`topic_1`, `topic_2` and so on), and the finished job lists the top words of each topic. It keeps a module model. |
+| `topics_predict` | Topics (assign) | Applies that model (`module_model_id`) to other rows. |
+
+With the topic modules, name the input columns to keep in `output_columns`.
+
+The `mode` parameter says how a text is split into words. `term_frequency`, `cooccurrence`, `topics_train` and `tokenize` take it; `topics_predict` splits text as its model did.
+
+- `auto`, the default, reads a column as Japanese when at least one text in ten holds hiragana or katakana, and as `word` otherwise.
+- `japanese` splits Japanese text into words, with verbs and adjectives in their dictionary form, and leaves out spaces and punctuation. Full-width letters and half-width kana become the usual ones.
+- `word` takes runs of letters, digits and `_`, and `whitespace` splits at spaces, for languages written with spaces. `delimiter` splits at the text in `delimiter`.
+
+Other parameters: `lower_case`, `min_word_len`, `stop_words` (words to leave out), `use_stop_words` (leaves out common English words) and, in `japanese` mode, `content_words` (keeps only nouns other than numbers, verbs, adjectives and adverbs, without common words such as する and こと). `tokenize` starts with `lower_case`, `use_stop_words` and `content_words` off; `term_frequency`, `cooccurrence` and `topics_train` start with them on, and `topics_predict` uses the settings of its model.
+
+### Forecasting several periods ahead {#forecasting}
+
+To forecast a number for several periods at once (the sales of every shop over the next 12 months, say), use `forecast_rows`. It reads a table with one row per date of each series.
+
+| Parameter | |
+|---|---|
+| `time` | the column of dates: a date column, or text such as `2015-07-01` |
+| `target` | the number to forecast |
+| `by` | the columns that identify a series, such as the shop; empty for a single series |
+| `horizon` | how many periods ahead to forecast (1 to 1000) |
+| `mode` | `train` (the default): the rows to learn from; `forecast`: the rows to predict |
+| `lags` | how many of the latest values each row holds (7 by default, at most 100) |
+| `season` | periods in one cycle. 0, the default, takes 7 for daily dates, 52 for weekly, 12 for monthly, 6 for two-monthly and 4 for quarterly ones; 1 means none |
+
+Other columns of the table are left out.
+
+1. Run it with `mode` `train`. Each row of the result is what was known of a series at one date, the number of periods ahead (`steps_ahead`), the date so reached (under the name of the date column) and the value of that date (under the name of the target). What was known is the latest values (`sales_last1` to `sales_last7`) and their mean. With a cycle it also holds the mean of the last cycle and the latest value a whole number of cycles before the date (such as `sales_season12` for monthly dates).
+2. Train a model on that dataset: switch to the [detailed view](/guide/automl#detailed-view), open the dataset, press **Train a model on this dataset**, choose the target as the column to predict and the date column in **Order of the rows in time** (`time_column`). Do not leave that out: the value of one date is in several rows, so validation on shuffled rows scores far too well. Do not set **Keep related rows together by**. Keep every input checked: the season column can repeat the value to forecast, but it holds only earlier values.
+3. Run the module on the same history again with `mode` `forecast` and every other setting as before. The result has one row for each period to forecast of each series, without the target.
+4. On the model, press **Make predictions**, choose that dataset (**Use this dataset**), keep the series and date columns in the result, and press **Predict**.
+
+The dates must be whole days, evenly spaced in the same way in every series: daily, weekly, monthly by calendar month (on one day of the month, or at month ends), or another fixed number of days or months. The smallest step between two dates is the period. A period with no row, or with an empty target, stays empty: it is not filled or skipped over. Each series is forecast from its own last value, so rows at the end with an empty target are among the periods forecast. To see how good the forecast is, leave the latest periods out of the history, forecast them and compare. [Known limitations](/docs/known-limitations#forecasting) says which series are refused.
 
 ### Clustering and low-rank factorization
 
@@ -198,7 +249,7 @@ A classification knows only the classes of its training rows, and a new kind get
 
 When the target is a product, a ratio or a power of the inputs, models do well within the range of the training rows and miss beyond it, which the validation cannot show. Add `log(x)` for each input and `log(y)` for the target with `calc` (all above 0), train on `log(y)` with the logarithms as inputs, and turn each prediction back with `exp(predict)`. Do not do this for a sum or a difference.
 
-## Run a module
+## Run a module from a script
 
 Running a module is a job. With the [Python client](/guide/sdk):
 
@@ -268,6 +319,8 @@ def run(df, params, ctx):
 | `params` | The parameters, as `{"properties": {...}, "required": [...]}`. Each property has a `type`, and can have `default`, `description`, `enum`, `minimum`, `maximum`, `maxLength`, `maxItems` and `items`. |
 
 A parameter `type` is `string`, `integer`, `number`, `boolean` or `array` (an array of strings). Nothing else is accepted, so a module cannot take nested objects. Fione validates the parameters of every job against this description and fills in defaults before `run` is called.
+
+To have the [form in the web app](#run-from-the-web-app) offer columns for a `string` or `array` parameter, give the parameter `"column_of": "dataset"`, or `"other_dataset"` for the columns of the dataset that `other_dataset_id` names.
 
 Two parameter names have a meaning, and must be integers:
 

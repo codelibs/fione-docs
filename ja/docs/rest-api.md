@@ -35,7 +35,7 @@ curl -H "Authorization: Bearer <your-token>" http://localhost:8080/api/v1/auth/m
 }
 ```
 
-トークンは持ち主として動作し、持ち主のロールとプロジェクトがそのまま使われます。リクエストに `Authorization: Bearer` ヘッダーがあるときは、トークンだけが検証されます。トークンがない、不明、または無効の場合は `401`（`WWW-Authenticate: Bearer` つき）になります。
+トークンは持ち主として動作し、持ち主のロールとプロジェクト、そしてトークンの[スコープ](/ja/guide/users-sharing#token-scopes)の範囲で使われます。リクエストに `Authorization: Bearer` ヘッダーがあるときは、トークンだけが検証されます。トークンがない、不明、期限切れ、または無効の場合は `401`（`WWW-Authenticate: Bearer` つき）に、トークンのスコープにないルートはコード `insufficient_scope` の `403` になります。
 
 トークンでトークンの作成や無効化もできるため（`POST /tokens`、`DELETE /tokens/{id}`）、秘密にしてください。
 
@@ -128,7 +128,7 @@ curl -H "Authorization: Bearer <your-token>" \
 "virginica",0.0009,0.0068,0.9923,6.6,3.3,5
 ```
 
-結果には、`predict` 列、分類ではクラスごとの `p_<クラス名>` 列、そして入力列（`include_columns` を指定した場合はその列だけ）が含まれます。`"include_contributions": true` を加えると、各行の寄与度も得られます（最大 100,000 行）。
+結果には、`predict` 列、分類ではクラスごとの `p_<クラス名>` 列（[幅](/ja/guide/automl#prediction-range)のある数値の予測では `predict_lower` と `predict_upper` 列）、そして入力列（`include_columns` を指定した場合はその列だけ）が含まれます。`"include_contributions": true` を加えると、各行の寄与度も得られます（最大 100,000 行）。
 
 ### 1 行ずつ説明する
 
@@ -189,8 +189,8 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `POST /users` | `username`、`password`、`role`（`admin`、`editor`、`viewer`）でユーザーを作成します。 | 管理者 |
 | `PATCH /users/{user_id}` | `role` や `password` を変更します。自分の管理者ロールを外す操作は拒否されます（`409`）。 | 管理者 |
 | `DELETE /users/{user_id}` | ユーザーを削除します。最後の管理者、自分自身、プロジェクトやジョブを持つユーザーは拒否されます（`409`）。 | 管理者 |
-| `POST /tokens` | `name` を指定して自分のトークンを作成します。レスポンスに平文の `token` が含まれ、表示されるのは一度だけです。 | ログイン済み |
-| `GET /tokens` | 自分のトークン一覧（トークン本体は含まれません）。管理者は `user_id` を指定できます。 | ログイン済み |
+| `POST /tokens` | `name` と、任意の `scopes`（`write`、`train`。`read` は常に付き、省略すると呼び出し元のすべて）と `expires_at`（タイムゾーン付きの日時）を指定して自分のトークンを作成します。レスポンスに平文の `token` が含まれ、表示されるのは一度だけです。 | ログイン済み |
+| `GET /tokens` | 自分のトークン一覧（トークン本体は含まれません）。`scopes`、`expires_at`、`last_used_at`、`expired`、`revoked` があります。管理者は `user_id` を指定できます。 | ログイン済み |
 | `DELETE /tokens/{token_id}` | トークンを無効にします。 | 持ち主または管理者 |
 
 ### プロジェクトと共有
@@ -209,21 +209,22 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | メソッドとパス | 内容 | 呼べる人 |
 |---|---|---|
 | `GET /projects/{project_id}/datasets` | プロジェクトのデータセット一覧。 | 読み取り |
-| `POST /projects/{project_id}/datasets` | multipart の `name`、`type`、`file` で CSV、JSON、Excel (`.xlsx`)、Parquet のファイルをアップロードします。gzip で圧縮したままでも送れます。 | 書き込み |
+| `POST /projects/{project_id}/datasets` | multipart の `name`、`type`、`file` で CSV、JSON、Excel (`.xlsx`)、Parquet のファイルをアップロードします。gzip で圧縮したままでも送れます。[文書や画像の ZIP](/ja/guide/zip-uploads)も送れます（ZIP では、`skipped` に読まなかったファイルの件数が理由ごとに入ります）。画像の ZIP には `202` と `job_id` を返し、終了したジョブの結果に `dataset_id` があります。 | 書き込み |
+| `GET /projects/{project_id}/database-connections` | プロジェクトで使える[データベース接続](/ja/guide/database-import)の名前。 | 書き込み |
 | `GET /projects/{project_id}/datasets/{dataset_id}` | 列の `schema` つきの 1 つのデータセット。 | 読み取り |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | データセットを削除します。 | 書き込み |
 | `GET /projects/{project_id}/datasets/{dataset_id}/download` | UTF-8 の CSV としてのデータセット。 | 読み取り |
 | `GET /projects/{project_id}/datasets/{dataset_id}/preview?rows=50` | 先頭の行（最大 200）を `{"columns": [...], "rows": [[...]]}` の形で。 | 読み取り |
 | `GET /projects/{project_id}/datasets/{dataset_id}/profile` | データセット全体から散らばるように取った約 100,000 行の標本の、列の統計量、ヒストグラム、相関（`n_rows` はデータセットの行数、`sample_rows` は標本の行数）。`?target=<列名>` を付けると、リークの疑い（`leak_suspects`。それぞれ `kind` が `exact` か `score`）、`derived`（`{column, keys, share}`。目的変数がそれから計算されたように見える数値の列とカテゴリの列。なければ `null`）、`paired`（`{first, second, share}`。組み合わせで目的変数が決まる 2 つの列。なければ `null`）も返します。 | 読み取り |
 | `GET /projects/{project_id}/datasets/{dataset_id}/columns/{column}` | 1 列のプロファイル。 | 読み取り |
-| `PUT /uploads/{token}` | MCP のツール `create_upload_url` が返す 1 回限りのアップロード URL に、ファイル (CSV、JSON、Excel、Parquet) をそのまま本文として送ります（[MCP](/ja/guide/mcp)を参照）。応答はデータセットのアップロードと同じです。API トークンは不要で、URL 自体が資格情報です。不明・使用済み・期限切れの URL や、MCP またはその変更を行うツールがオフのときは 404、上限を超えるファイルは 413、読めないファイルのときは 422 `invalid_csv` を返します。 | URL を持つ人 |
+| `PUT /uploads/{token}` | MCP のツール `create_upload_url` が返す 1 回限りのアップロード URL に、ファイル (CSV、JSON、Excel、Parquet、または[文書の ZIP](/ja/guide/zip-uploads)) をそのまま本文として送ります（[MCP](/ja/guide/mcp)を参照）。応答はデータセットのアップロードと同じです。API トークンは不要で、URL 自体が資格情報です。不明・使用済み・期限切れの URL や、MCP またはその変更を行うツールがオフのときは 404、上限を超えるファイルは 413、読めないファイルのときは 422 `invalid_csv` を返します。 | URL を持つ人 |
 | `POST /runs/{token}` | MCP のツール `train_and_predict` の一度だけの URL に、multipart のファイル `train` と `predict` を送ります（[MCP](/ja/docs/mcp#train-and-predict)を参照）。学習を始めて `202` を返します。API トークンは不要で、URL 自体が資格情報です。使えない URL や、MCP またはその変更を行うツールがオフのときは 404、送信済みは 409 `already_sent`、ファイルの不足や読み込めないファイル、学習が断られた場合は 422 です。 | URL を持つ人 |
 | `GET /runs/{token}` | その実行の状態をプレーンテキストで返します（実行中は `202`、ファイルの送信前は `409`、学習か予測が失敗したときはジョブのページを示して `422`）。終了後は要約を返します（`200`）。 | URL を持つ人 |
 | `GET /runs/{token}/predictions.csv` | その実行の予測。準備ができるまでは `202`。 | URL を持つ人 |
 
 ### ジョブ
 
-学習、予測、説明、モジュール、エクスポートは、すべてジョブです。ジョブを投入すると、キューに入ったジョブがステータス `201` で返ります。
+学習、予測、説明、モジュール、エクスポート、データベースからの取り込み、画像の読み込みは、すべてジョブです。ジョブを投入すると、キューに入ったジョブがステータス `201` で返ります。
 
 | メソッドとパス | 内容 | 呼べる人 |
 |---|---|---|
@@ -232,6 +233,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `POST /models/{model_id}/retrain` | モデルと同じ設定で別の `train` データセットを学習します(`dataset_id`、任意で `name`)。新しいモデルには `parent_model_id` が記録されます。 | 書き込み |
 | `POST /projects/{project_id}/jobs/explain` | モデルの保存済みの説明を計算し直します: `model_id`、任意で `dataset_id`。 | 書き込み |
 | `POST /projects/{project_id}/jobs/module` | [Python モジュール](/ja/guide/python-modules)を実行します: `module_id`、`dataset_id`、`params`、任意で `name`。 | 書き込み |
+| `POST /projects/{project_id}/jobs/database-import` | クエリからデータセットを作ります: `connection`、`query`、`name`、`type`（[データベースから取り込む](/ja/guide/database-import)を参照）。ジョブの結果に `dataset_id` があります。 | 書き込み |
 | `POST /projects/{project_id}/jobs/export` | プロジェクトの全モデルを 1 つの zip にエクスポートします。完了後に `GET /projects/{project_id}/exports/{job_id}` でダウンロードします。プロジェクトごとに同時に 1 つまでです（超えると `409`）。 | 読み取り |
 | `GET /jobs` | 新しい順のジョブ一覧。`project_id` と `status` で絞り込めます。`limit` の初期値は 200 です。 | ログイン済み |
 | `GET /jobs/{job_id}` | 1 つのジョブ。 | 読み取り |
@@ -240,7 +242,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `DELETE /jobs/{job_id}` | 終了済みのジョブを、イベントとログごと削除します。 | 書き込み |
 | `DELETE /jobs?project_id=<id>` | プロジェクトの終了済みジョブをすべて削除します。 | 書き込み |
 
-ジョブには、`id`、`kind`（`automl`、`batch_predict`、`explain`、`module`、`export_models`）、`project_id`、`owner_id`、`status`（`queued`、`running`、`done`、`failed`、`cancelled`）、投入時の `payload`、`result`、`message`、`stop_reason`、`degraded`、日時の `created_at`、`started_at`、`finished_at` があります。管理者以外には、エラーメッセージの最初の行だけが表示され、スタックトレースやファイルパスは含まれません。
+ジョブには、`id`、`kind`（`automl`、`batch_predict`、`explain`、`module`、`export_models`、`database_import`、`images`）、`project_id`、`owner_id`、`status`（`queued`、`running`、`done`、`failed`、`cancelled`）、投入時の `payload`、`result`、`message`、`stop_reason`、`degraded`、日時の `created_at`、`started_at`、`finished_at` があります。管理者以外には、エラーメッセージの最初の行だけが表示され、スタックトレースやファイルパスは含まれません。
 
 ### モデル
 
@@ -269,6 +271,18 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `GET /models/{model_id}/explanations` | 保存済みの説明（重要度と部分依存曲線）と、その `status`。 | 読み取り |
 | `POST /models/{model_id}/contributions` | 各行の寄与度。最大 100 件の `instances`、または `dataset_id` と `offset`、`limit`。任意で `class_index`。 | 読み取り |
 | `POST /models/{model_id}/partial-dependence` | `column` を変えたときの平均出力の変化。任意で `dataset_id`、`grid`、`rows`、`ice`、`class_index`。 | 読み取り |
+| `POST /models/{model_id}/input-search` | 予測が高くなる、低くなる、ある値に近づく入力を探します（[後述](#input-search)）。 | 読み取り |
+
+### 入力を探す {#input-search}
+
+`POST /models/{model_id}/input-search` は、`vary`（列ごとに `{"min", "max", "integer"}` か `{"choices"}`）、`goal`（`maximize`、`minimize`、`closest`。`closest` は `value` を指定）、分類では `class_name`、任意で `fixed`（列と値）、`dataset_id` と `row`（元にする行）、`trials`（既定 200、最大 1000）、`candidates`（5、最大 20）を受け取ります。トークンに必要なスコープは `read` だけです。応答には、`candidates`（`inputs` と `prediction`。良い順）、ほかの列の値 `held`、学習データの代表的な値に固定した列 `typical_columns`、`trials`、`stopped`（`trials`、または 10 秒で打ち切った場合は `time`）、`warnings` があります。探索は同時に 1 つだけ実行します。指定のルールは [MCP ツール](/ja/docs/mcp#search-inputs)と同じです。
+
+```sh
+curl -X POST http://localhost:8080/api/v1/models/1/input-search \
+  -H "Authorization: Bearer <your-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"vary": {"price": {"min": 100, "max": 500}, "channel": {"choices": ["web", "store"]}}, "goal": "maximize"}'
+```
 
 ### Python モジュール
 

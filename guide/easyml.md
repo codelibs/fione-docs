@@ -27,7 +27,7 @@ A project keeps your data, training runs, models and predictions together.
 
 ![Uploading training data](./img/upload.png)
 
-The file needs a header row with the column names and one example per row. Include the column you want to predict (the species of a flower, the price of a house) and the columns that may help predict it.
+A [ZIP of documents or images](/guide/zip-uploads) can be uploaded too. A table file needs a header row with the column names and one example per row. Include the column you want to predict (the species of a flower, the price of a house) and the columns that may help predict it.
 
 ## 3. Data analysis
 
@@ -81,7 +81,7 @@ If training hit an error, Fione keeps the best model it had by then and says so 
 
 ![The prediction result with the reasons for the first rows](./img/result.png)
 
-The **Predictions** page shows the first rows and offers the file for download (for `iris.csv`, **Download predict_iris.csv**). The file has a `predict` column with the predicted class, and one `p_<class>` column per class with its probability. For a regression model, `predict` is the predicted number. Fione warns when 5% or more of the rows have a value of a number column outside the range seen in training; check those predictions. The result is also stored in the project as a dataset of the kind **Predictions**.
+The **Predictions** page shows the first rows and offers the file for download (for `iris.csv`, **Download predict_iris.csv**). The file has a `predict` column with the predicted class, and one `p_<class>` column per class with its probability. For a regression model, `predict` is the predicted number, usually with its range in `predict_lower` and `predict_upper` (see [The range of a prediction](/guide/automl#prediction-range)). Fione warns when 5% or more of the rows have a value of a number column outside the range seen in training; check those predictions. The result is also stored in the project as a dataset of the kind **Predictions**.
 
 Under **Why these predictions**, Fione shows for the first 5 rows which columns moved each prediction most, starting from the average prediction.
 

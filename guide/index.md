@@ -19,12 +19,14 @@ You do not need machine-learning experience to get a first model. The **EasyML w
 
 ## Features at a glance
 
-- **AI tools over MCP.** Claude Code, Claude Desktop, Codex and other MCP clients can upload a CSV, train, wait for the job, read the leaderboard and predict through Fione's MCP endpoint, on by default, with an API token. They bring their own language model. See [Run the AutoML loop from an AI tool with MCP](/guide/mcp).
+- **AI tools over MCP.** Claude Code, Claude Desktop, Codex and other MCP clients can upload a CSV, train, wait for the job, read the leaderboard and predict through Fione's MCP endpoint, on by default, with an API token or an OAuth sign-in. They bring their own language model. See [Run the AutoML loop from an AI tool with MCP](/guide/mcp).
 - **EasyML wizard.** Upload, data analysis (the column to predict, the input columns, the prediction type, the maximum run time), run, prediction summary, predictions as a CSV. See [EasyML wizard](/guide/easyml).
 - **AutoML screens.** Column statistics and charts, correlations, leak warnings, a proposed join of several tables, every training setting, the job list, leaderboards, variable importance, score history, CV metrics, and model export and import. See [AutoML screens](/guide/automl).
 - **Model explanations.** Diagnostics from the cross-validation predictions, importance and partial dependence curves, the contributions behind each prediction, and warnings for columns that predict the answer suspiciously well. See [Explanations and leak warnings](/guide/explanations).
 - **Its own AutoML engine.** Gradient boosting (LightGBM, XGBoost, CatBoost), random forest and extremely randomized trees, linear models (also over every value of the category columns, and boosted by small trees), a neural network and, for data with text columns, TF-IDF linear models; for some metrics also boosting models that learn the median. Models are tuned with Optuna and ensembled within the run time you set, and Fione builds derived features and keeps only those that clearly help.
 - **Fione Serving.** A small prediction API (`/invocations`, `/model`, `/ping`) for any trained model, run from one shared Docker image and the model files. See [Fione Serving](/docs/serving).
+- **Documents and images.** Upload a ZIP of text, Markdown, PDF and Word files, or of JPEG and PNG images, as one row per file. See [Upload a ZIP of documents or images](/guide/zip-uploads).
+- **Data from a database.** Make a dataset from a query on PostgreSQL, MySQL or MariaDB. See [Import data from a database](/guide/database-import).
 - **Users and sharing.** Administrators, editors and viewers; projects are shared per user. API tokens and a REST API (`/api/v1`) for scripts. See [Users and sharing](/guide/users-sharing) and [REST API](/docs/rest-api).
 - **Python modules.** Data operations such as built-in frame operations, k-means, Gaussian mixtures and low-rank factorization; administrators can upload their own. See [Python modules](/guide/python-modules).
 - **Python client.** `fione-sdk` drives Fione from your own scripts and notebooks. See [Python client (fione-sdk)](/guide/sdk).

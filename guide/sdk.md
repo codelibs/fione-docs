@@ -54,7 +54,7 @@ print(fione.profile(project["id"], dataset["id"]))
 frame = fione.read(project["id"], dataset["id"])
 ```
 
-`create_project` and `upload` return the objects the API returns, as dicts: a project has an `id` (a text id such as `demo-1a2b3c`) and a dataset has a number `id`. `upload` takes a DataFrame, or the path of a file, which is sent as it is (CSV, JSON, Excel or Parquet, compressed with gzip or not). It takes the dataset `type` as its fourth argument: `"train"` (the default), `"test"` or `"predict"`.
+`create_project` and `upload` return the objects the API returns, as dicts: a project has an `id` (a text id such as `demo-1a2b3c`) and a dataset has a number `id`. `upload` takes a DataFrame, or the path of a file, which is sent as it is (CSV, JSON, Excel or Parquet, compressed with gzip or not, or a [ZIP of documents or images](/guide/zip-uploads), whose answer has `skipped` with the number of files not read, by reason). For a ZIP of images, `upload` waits for the job that reads them and raises `JobFailed` if it fails. It takes the dataset `type` as its fourth argument: `"train"` (the default), `"test"` or `"predict"`.
 
 ## Train, wait, predict
 
@@ -122,7 +122,7 @@ Everything that takes time is a job on the server: training, batch prediction, m
 
 `predict(project_id, model_id, df, *, include_columns=None, timeout=None)` uploads the frame as a temporary dataset, predicts on the server, reads the result back in the order of the rows and deletes the temporary dataset. The upload is deleted also when the prediction fails or times out. After `timeout` seconds it cancels its batch-prediction job and raises `TimeoutError`; a job that failed raises `JobFailed`. It needs write access to the project. `model_id` may also be a name such as `"production"`.
 
-The result has a `predict` column with the predicted value or class and, for classification, one `p_<class>` column per class with its probability. By default the input columns follow; pass `include_columns=[...]` to copy only those. The result dataset (named `predict_sdk_predict_<8 characters>`) stays in the project, so you can find it again among its datasets; delete the ones you no longer need.
+The result has a `predict` column with the predicted value or class and, for classification, one `p_<class>` column per class with its probability; a predicted number may come with its [range](/guide/automl#prediction-range) in `predict_lower` and `predict_upper`. By default the input columns follow; pass `include_columns=[...]` to copy only those. The result dataset (named `predict_sdk_predict_<8 characters>`) stays in the project, so you can find it again among its datasets; delete the ones you no longer need.
 
 ## Datasets and models
 
@@ -142,6 +142,8 @@ The result has a `predict` column with the predicted value or class and, for cla
 | `update_model(model_id, name=None, description=None)` | The renamed or described model. |
 | `set_model_alias(project_id, name, model_id)`, `model_aliases(project_id)` | A name such as `production` pointed at a model (with the `previous_model_id`), or all the project's names. |
 | `revert_model_alias(project_id, name)`, `delete_model_alias(project_id, name)` | The name back at the model it left, or nothing. |
+| `tokens()` | Your API tokens, with their `scopes`, `expires_at` and `last_used_at`, never the token itself. |
+| `create_token(name, *, scopes=None, expires_at=None)` | A new token, with `token` shown only here. `scopes` names `write` and `train` (`read` is always given); `expires_at` is a `datetime` with a time zone. |
 
 ## Modules
 

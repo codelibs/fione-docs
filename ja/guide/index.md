@@ -19,12 +19,14 @@ Fione は、AI から使える予測を作るオープンソースの AutoML サ
 
 ## 主な機能
 
-- **MCP で AI ツールから使う**: Claude Code、Claude Desktop、Codex などの MCP クライアントが、Fione の MCP エンドポイントを通して、CSV のアップロード、学習、ジョブの待機、リーダーボードの確認、予測を行えます。MCP は既定でオンで、API トークンで使います。言語モデルは AI ツールの側のものを使います。詳しくは [MCP で AI ツールから AutoML を一通り実行する](/ja/guide/mcp) をご覧ください。
+- **MCP で AI ツールから使う**: Claude Code、Claude Desktop、Codex などの MCP クライアントが、Fione の MCP エンドポイントを通して、CSV のアップロード、学習、ジョブの待機、リーダーボードの確認、予測を行えます。MCP は既定でオンで、API トークンか OAuth のサインインで使います。言語モデルは AI ツールの側のものを使います。詳しくは [MCP で AI ツールから AutoML を一通り実行する](/ja/guide/mcp) をご覧ください。
 - **EasyML ウィザード**: データのアップロード、データ分析(予測する列、入力する列、予測の種類、最大実行時間)、実行、予測結果サマリー、予測結果の CSV。詳しくは [EasyML ウィザード](/ja/guide/easyml) をご覧ください。
 - **AutoML 画面**: 列の統計とグラフ、相関、リーク警告、複数の表の結合の提案、すべての学習設定、ジョブ一覧、リーダーボード、変数の重要度、スコアの履歴、CV の指標、モデルのエクスポートとインポート。詳しくは [AutoML 画面](/ja/guide/automl) をご覧ください。
 - **モデルの説明**: 交差検証の予測にもとづく診断、重要度と部分依存のグラフ、各予測の寄与度、答えを不自然なほどよく当てる列への警告。詳しくは [説明とリーク警告](/ja/guide/explanations) をご覧ください。
 - **独自の AutoML エンジン**: 勾配ブースティング(LightGBM、XGBoost、CatBoost)、ランダムフォレスト、Extremely Randomized Trees、線形モデル(カテゴリの列のすべての値を読むもの、小さな木でブースティングするものも)、ニューラルネットワーク、文章の列があるデータでは TF-IDF の線形モデル、指標によっては中央値を学習するブースティングのモデル。Optuna で調整し、指定した実行時間内でアンサンブルします。派生特徴量も作り、はっきり効果のあるものだけを残します。
 - **Fione Serving**: 学習済みのモデルを、共通の Docker イメージとモデルのファイルだけで動かす小さな予測 API(`/invocations`、`/model`、`/ping`)。詳しくは [Fione Serving](/ja/docs/serving) をご覧ください。
+- **文書と画像**: テキスト、Markdown、PDF、Word のファイル、または JPEG と PNG の画像をまとめた ZIP を、ファイル 1 つが 1 行のデータとしてアップロードできます。詳しくは [文書や画像の ZIP をアップロードする](/ja/guide/zip-uploads) をご覧ください。
+- **データベースのデータ**: PostgreSQL、MySQL、MariaDB へのクエリからデータセットを作れます。詳しくは [データベースから取り込む](/ja/guide/database-import) をご覧ください。
 - **ユーザーと共有**: 管理者・編集者・閲覧者の 3 つのロールがあり、プロジェクトはユーザー単位で共有します。スクリプト用の API トークンと REST API(`/api/v1`)もあります。詳しくは [ユーザーと共有](/ja/guide/users-sharing) と [REST API](/ja/docs/rest-api) をご覧ください。
 - **Python モジュール**: フレーム操作、k-means、混合ガウス分布、低ランク分解などのデータ操作。管理者は独自のモジュールをアップロードできます。詳しくは [Python モジュール](/ja/guide/python-modules) をご覧ください。
 - **Python クライアント**: `fione-sdk` で、自分のスクリプトやノートブックから Fione を操作できます。詳しくは [Python クライアント (fione-sdk)](/ja/guide/sdk) をご覧ください。

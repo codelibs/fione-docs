@@ -85,7 +85,7 @@ The response has one prediction per instance, in order. A row that cannot be pre
 ```
 
 - Classification (two or more classes): `label` (the predicted class), `index` (its position in the class list of `GET /model`) and `class_probabilities` (in that order).
-- Regression: `{"value": 12.3}`.
+- Regression: `{"value": 12.3, "lower": 9.8, "upper": 14.8}`. `lower` to `upper` is the [range of the prediction](/guide/automl#prediction-range). A model without a range answers `{"value": 12.3}`.
 - A number column given text that is not a number, a missing column or a row that is not an object: `{"exception": "..."}` for that row.
 
 Errors that refuse the whole request answer `{"error": "..."}`:

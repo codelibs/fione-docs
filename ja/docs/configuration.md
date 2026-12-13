@@ -19,19 +19,19 @@ Compose 構成で `docker/.env` が効くのは、[Compose の変数](#compose-�
 |---|---|---|---|
 | `FIONE_DATA_DIR` | `/data` | データディレクトリ。SQLite データベース、秘密鍵、ジョブのログ、一時ファイル、ストレージがローカルのときはオブジェクトも置かれます。 | コンテナイメージの外で動かすときのみ。 |
 | `FIONE_STORAGE_URL` | `file://<データディレクトリ>/objects` | データセットとモデルの保存先。`file:///絶対パス` または `s3://バケット[/プレフィックス]`。Compose は `s3://fione` (SeaweedFS) を設定します。 | 別の S3 互換ストレージを使うとき。バケットが存在するか、S3 の認証情報で作成できる必要があります (コンテナが起動時に作成します)。 |
-| `FIONE_SECRET_KEY_PATH` | `<データディレクトリ>/secret.key` | このインストールの秘密鍵 (ランダムな 32 バイト。初回起動時に作成、パーミッション 0600)。セッションとモデルファイルに署名します。 | ほとんど変更しません。[秘密鍵](#秘密鍵)を参照。 |
+| `FIONE_SECRET_KEY_PATH` | `<データディレクトリ>/secret.key` | このインストールの秘密鍵 (ランダムな 32 バイト。初回起動時に作成、パーミッション 0600)。セッションとモデルファイルに署名します。Web ページで追加したデータベース接続のパスワードも、この鍵から作る鍵で暗号化します。 | ほとんど変更しません。[秘密鍵](#秘密鍵)を参照。 |
 | `FIONE_S3_ENDPOINT` | 未設定 | S3 のエンドポイント URL (パス形式のアドレス指定)。Compose では `http://seaweedfs:8333`。 | 別の S3 サーバーを使うとき。 |
 | `FIONE_S3_ACCESS_KEY` | 未設定 | S3 のアクセスキー。Compose は `docker/.env` から取ります。 | 必ず自分の値を設定してください。 |
 | `FIONE_S3_SECRET_KEY` | 未設定 | S3 のシークレットキー。Compose は `docker/.env` から取ります。 | 必ず自分の値を設定してください。 |
 | `FIONE_S3_REGION` | `us-east-1` | S3 のリージョン名。 | `us-east-1` 以外の AWS S3 を使うとき。 |
-| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | アップロードするファイルの最大サイズ。データセット (gzip で圧縮したものは展開後の大きさにも適用)、インポートするモデル (こちらも 512 MiB まで)、Python モジュール (こちらも 256 KB まで) に適用されます。 | 上限を増減したいとき ([一時領域](#一時領域)に注意)。 |
+| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | アップロードするファイルの最大サイズ。データセット (gzip で圧縮したものは展開後の大きさにも、[文書の ZIP](/ja/guide/zip-uploads)は展開した中身とそのテキストの大きさにも、画像の ZIP は展開した中身の大きさにも適用)、インポートするモデル (こちらも 512 MiB まで)、Python モジュール (こちらも 256 KB まで) に適用されます。 | 上限を増減したいとき ([一時領域](#一時領域)に注意)。 |
 
 ### ジョブとモデル
 
 | 変数 | 既定値 | 内容 | 変更する場面 |
 |---|---|---|---|
 | `FIONE_MAX_CONCURRENT_TRAIN_JOBS` | `1` | 同時に実行する学習ジョブの数。残りはキューで待ちます。学習 1 件がすべての CPU コアを使います。 | 大きなマシンのときのみ。 |
-| `FIONE_MAX_CONCURRENT_SHORT_JOBS` | `4` | 同時に実行するその他のジョブ (予測、説明、エクスポート、Python モジュール) の数。 | ほとんど変更しません。 |
+| `FIONE_MAX_CONCURRENT_SHORT_JOBS` | `4` | 同時に実行するその他のジョブ (予測、説明、エクスポート、Python モジュール、データベースからの取り込み、画像の読み込み) の数。 | ほとんど変更しません。 |
 | `FIONE_EXPLAIN_AFTER_TRAINING` | `true` | 学習のたびに説明ジョブをキューに入れます。入力列の重要度と、重要な上位 10 列の部分依存曲線を、学習データのサンプルで計算します。 | 依頼があったときだけ説明したいなら `false` (混み合う環境で CPU を節約できます)。 |
 | `FIONE_IMAGE_TAG` | `dev` (イメージに埋め込み) | イメージのバージョンタグ。学習したモデルにはすべてこのタグが記録され、Fione Serving は自分のタグのモデルだけを読み込みます。 | 実行時ではなくビルド時に指定します (`--build-arg FIONE_IMAGE_TAG=…`)。 |
 | `FIONE_SERVING_IMAGE` | `ghcr.io/codelibs/fione-serving` | UI が表示する `docker run` コマンドに書かれるサービングイメージ。 | サービングイメージを別の場所で公開するとき。 |
@@ -47,8 +47,9 @@ Compose 構成で `docker/.env` が効くのは、[Compose の変数](#compose-�
 | `FIONE_LOGIN_WINDOW_SECS` | `900` (15 分) | この上限と次の上限の対象期間。 | ほとんど変更しません。 |
 | `FIONE_LOGIN_MAX_FAILURES_PER_IP` | `50` | 期間内に、ユーザー名に関係なくクライアントアドレスごとにパスワード確認が失敗できる回数。 | [リバースプロキシの背後で使う](#リバースプロキシの背後で使う)を参照。 |
 | `FIONE_TRUST_PROXY` | `false` | クライアントアドレスとホストを `X-Forwarded-For` / `X-Forwarded-Host` から取ります (最後の値、つまりプロキシが追加した値)。 | これらのヘッダーを付けるリバースプロキシの背後でのみ `true`。 |
+| `FIONE_IMAGE_MODEL_PATH` | 未設定 (Docker イメージでは設定済み) | [画像の ZIP](/ja/guide/zip-uploads#images) を読むモデルファイル (ONNX)。リポジトリの `docker/image-model-NOTICE` に SHA-256 が書かれたファイルだけを実行します。ないと画像の ZIP は拒否されます。 | Fione をイメージの外で動かすとき。そこに書かれたファイルをダウンロードして、パスを指定します。 |
 | `FIONE_SETUP_TOKEN` | 未設定 | 最初の管理者を作成するトークン (16 文字以上)。未設定のときは Fione が生成し、管理者ができるまで起動のたびにログへ出力します。 | 自分で決めたいとき (`docker/.env`)。 |
-| `FIONE_PUBLIC_URL` | 未設定 | ブラウザから見た Fione 自身のオリジン (`scheme://host[:port]`、パスなし)。例: `https://fione.example.com`。MCP エンドポイントは、ブラウザからのリクエスト (`Origin`) をこのオリジンと `localhost`、`127.0.0.1`、`[::1]` からのものだけ受け付けます。 | ブラウザ上の MCP クライアントが別のアドレスで Fione に接続するとき。TLS プロキシの背後では `https` のオリジンを指定してください。Fione には分かりません。また、MCP クライアントが受け取る一度だけの URL (`create_upload_url`、`train_and_predict`) のアドレスにもなります。未設定のときはリクエストの `Host` が使われ (`FIONE_TRUST_PROXY` の影響は受けません)、リバースプロキシが内部の名前に書き換えていることがよくあります。 |
+| `FIONE_PUBLIC_URL` | 未設定 | ブラウザから見た Fione 自身のオリジン (`scheme://host[:port]`、パスなし)。例: `https://fione.example.com`。MCP エンドポイントは、ブラウザからのリクエスト (`Origin`) をこのオリジンと `localhost`、`127.0.0.1`、`[::1]` からのものだけ受け付けます。`https` のアドレス、またはポートを含めた `http://localhost` や `http://127.0.0.1` を設定すると、MCP クライアントが [OAuth でサインイン](/ja/docs/mcp#connecting-with-oauth)できるようになります。 | MCP クライアントにサインインさせるときや、ブラウザ上の MCP クライアントが別のアドレスで Fione に接続するとき。TLS プロキシの背後では `https` のオリジンを指定してください。Fione には分かりません。また、MCP クライアントが受け取る一度だけの URL (`create_upload_url`、`train_and_predict`) のアドレスにもなります。未設定のときはリクエストの `Host` が使われ (`FIONE_TRUST_PROXY` の影響は受けません)、リバースプロキシが内部の名前に書き換えていることがよくあります。 |
 | `FIONE_HISTORY_RETENTION_DAYS` | `365` | [操作履歴](/ja/guide/users-sharing#operation-history)を保存する日数。1 以上。これより古い行は、次の行を書き込むときに削除されます。 | 保存期間を長くする、または短くするとき。 |
 
 ### アシスタント (言語モデル) と MCP
@@ -68,8 +69,8 @@ Compose 構成で `docker/.env` が効くのは、[Compose の変数](#compose-�
 | `FIONE_LLM_MAX_TOOL_ROUNDS` | `6` | 1 つの答えがツールを呼べる回数。超えると「手順が多すぎる」として止まります。1〜20。 | 調べる回数が多い質問のとき。 |
 | `FIONE_LLM_TURN_TIMEOUT_SECS` | `180` | 1 つの答えにかけられる時間 (ツールの全ラウンドを含む)。超えるとタイムアウトで終わります。10〜1800。 | モデルやハードウェアが遅いとき。 |
 | `FIONE_LLM_MAX_CONCURRENT_TURNS` | `2` | 全ユーザー合計で同時に書く答えの数。超えた分は待ち行列に入ります。1〜16。 | 並列リクエストを処理できるサーバーのとき。 |
-| `FIONE_MCP_ENABLED` | `true` | 読み取り専用のツールを、Fione 自身のポートの `/mcp` で [MCP](/ja/docs/mcp) として提供します (Streamable HTTP、POST 上の JSON-RPC、ステートレス)。クライアントには `Authorization: Bearer` の API トークンが必要で、セッション Cookie は拒否されます。トークンのユーザーが読めるプロジェクトの読み取り専用ツールを一覧・呼び出しでき、データセットの値の例は受け取りません。これだけでは、何かを開始・変更・削除することはできません。Fione 側の言語モデルは要りません (アシスタントはオフでかまいません)。管理者は**システムの状態**ページでもオフにし、またオンに戻せます。`false` なら、そのページの表示にかかわらずオフのままです。 | MCP をオフのままにするときは `false`。 |
-| `FIONE_MCP_WRITE_ENABLED` | `true` | `FIONE_MCP_ENABLED` に加えて、MCP クライアントに次のツールを提供します。2 つのファイルから 1 つのコマンドで学習して予測する (`train_and_predict`)、プロジェクトを作る (`create_project`)、データセットを追加する (`upload_dataset`、`create_upload_url`)、学習 (`start_training`)・予測 (`start_batch_predict`)・モジュール実行 (`run_module`) を積む、行をすぐに予測する (`predict`)、ジョブをキャンセルする (`cancel_job`)、そしてそれに続く `list_modules`、`get_job`、`wait_for_job`、`list_jobs`、`get_predictions` です。トークンのユーザーとして動作します。プロジェクトの作成 (`project_id` を指定しない `train_and_predict` を含む) には編集者または管理者のロールが必要です。アップロード、ジョブを積むこと、キャンセルには、REST API と同じくプロジェクトへの書き込み権限が必要です。`list_modules`、`get_job`、`wait_for_job`、`list_jobs`、`predict`、`get_predictions` は読み取り権限だけで使えます。何も削除しません。**システムの状態**ページでオフにし、またオンに戻せます。`false` なら、そのページの表示にかかわらずオフのままです。 | MCP クライアントに読み取りだけをさせるときは `false`。[MCP で AI ツールから AutoML を一通り実行する](/ja/guide/mcp)を参照。 |
+| `FIONE_MCP_ENABLED` | `true` | 読み取り専用のツールを、Fione 自身のポートの `/mcp` で [MCP](/ja/docs/mcp) として提供します (Streamable HTTP、POST 上の JSON-RPC、ステートレス)。クライアントには `Authorization: Bearer` の API トークンか [OAuth](/ja/docs/mcp#connecting-with-oauth) のアクセストークンが必要で、セッション Cookie は拒否されます。トークンのスコープで使える読み取り専用ツールを、ユーザーが読めるプロジェクトについて一覧・呼び出しでき、データセットの値の例は受け取りません。これだけでは、何かを開始・変更・削除することはできません。Fione 側の言語モデルは要りません (アシスタントはオフでかまいません)。管理者は**システムの状態**ページでもオフにし、またオンに戻せます。`false` なら、そのページの表示にかかわらずオフのままです。 | MCP をオフのままにするときは `false`。 |
+| `FIONE_MCP_WRITE_ENABLED` | `true` | `FIONE_MCP_ENABLED` に加えて、MCP クライアントに次のツールを提供します。2 つのファイルから 1 つのコマンドで学習して予測する (`train_and_predict`)、プロジェクトを作る (`create_project`)、データセットを追加する (`upload_dataset`、`create_upload_url`、`import_from_database`)、学習 (`start_training`)・予測 (`start_batch_predict`)・モジュール実行 (`run_module`) を積む、行をすぐに予測する (`predict`)、モデルの入力を探す (`search_inputs`)、ジョブをキャンセルする (`cancel_job`)、そしてそれに続く `list_modules`、`get_job`、`wait_for_job`、`list_jobs`、`get_predictions` です。トークンのユーザーとして動作します。プロジェクトの作成 (`project_id` を指定しない `train_and_predict` を含む) には編集者または管理者のロールが必要です。アップロード、ジョブを積むこと、キャンセルには、REST API と同じくプロジェクトへの書き込み権限が必要です。`list_modules`、`get_job`、`wait_for_job`、`list_jobs`、`predict`、`search_inputs`、`get_predictions` は読み取り権限だけで使えます。何も削除しません。**システムの状態**ページでオフにし、またオンに戻せます。`false` なら、そのページの表示にかかわらずオフのままです。 | MCP クライアントに読み取りだけをさせるときは `false`。[MCP で AI ツールから AutoML を一通り実行する](/ja/guide/mcp)を参照。 |
 
 ### 言語モデルによるテキストのベクトル {#embedding}
 
@@ -81,6 +82,36 @@ TextEmbedding のモデル種類が学習と予測をする場所で、エンジ
 | `FIONE_EMBEDDING_MODEL_DIR` | 未設定 | `torch_lm` バックエンド (torch と transformers で読む Hugging Face のモデル) のモデルのディレクトリ。 | そのバックエンドを動かす場所で。 |
 
 設定ではない固定の上限: モデルのインポートファイルは 512 MiB まで、アップロードする Python モジュールは 256 KiB までです。
+
+## データベース接続 {#database-connections}
+
+`FIONE_DATABASE_CONNECTIONS` は、[データベースからの取り込み](/ja/guide/database-import)の接続をサーバーの設定で指定します。管理者が**データベース接続**のページで追加する接続に加えて使えます。既定は未設定です。パスワードを含むので、`FIONE_S3_SECRET_KEY` と同じように秘密にしてください。接続名（64 文字まで）ごとの JSON オブジェクトです。
+
+```json
+{
+  "sales": {
+    "kind": "postgresql",
+    "host": "db.example.com",
+    "database": "sales",
+    "user": "fione_readonly",
+    "password": "...",
+    "projects": ["sales-forecast-1a2b3c"]
+  }
+}
+```
+
+| キー | 既定値 | 意味 |
+|---|---|---|
+| `kind` | 必須 | `postgresql`、または `mysql`（MariaDB も）。 |
+| `host`、`database`、`user` | 必須 | 接続先と、接続するアカウント。 |
+| `port` | 5432 か 3306 | サーバーのポート。 |
+| `password` | 空 | アカウントのパスワード。 |
+| `tls` | `verify` | `verify`: 暗号化し、サーバーの証明書とホスト名を確認します。`require`: 確認せずに暗号化だけします。`off`: 暗号化しません。 |
+| `ca_file` | システムのもの | サーバーを確認する証明書を入れた、コンテナー内のファイル。 |
+| `projects` | すべてのプロジェクト | 接続を使えるプロジェクトの ID（ID はプロジェクトのアドレスにあります）。 |
+| `timeout_secs` | `300` | 行の読み取りを含めた、1 つのクエリの時間の上限（1〜3600）。 |
+
+Compose では、`docker/.env` に JSON を 1 行で書き、シングルクォートで囲みます。
 
 ## Compose の変数
 
@@ -94,6 +125,7 @@ TextEmbedding のモデル種類が学習と予測をする場所で、エンジ
 | `FIONE_IMAGE_TAG` | いいえ | すべてのイメージをビルドするときのタグ (既定は `dev`)。 |
 | `FIONE_PORT` | いいえ | Web UI のホスト側ポート (既定は `8080`、127.0.0.1 上)。 |
 | `FIONE_PUBLIC_URL` | いいえ | ブラウザから見た Fione のオリジン。Fione に渡されます (上記参照)。 |
+| `FIONE_DATABASE_CONNECTIONS` | いいえ | Fione に渡されます ([データベース接続](#database-connections)を参照)。 |
 | `FIONE_SERVING_PORT` | いいえ | オプションの `fione-serving` サービスのホスト側ポート (既定は `8081`、127.0.0.1 上)。 |
 | `FIONE_MODEL_DIR` | いいえ | `fione-serving` サービスがマウントするモデルのディレクトリ (既定はリポジトリの `docker/model`)。 |
 | `FIONE_LLM_BASE_URL` | いいえ | Fione に渡されます (上記参照)。空ならプロバイダーの既定値で、`ollama` ではホスト上の Ollama、`http://host.docker.internal:11434/v1` です。`ollama` プロファイルを使うときは `http://ollama:11434/v1` に設定します。 |
@@ -176,7 +208,7 @@ server {
 
 `Host` の行は必ず残してください。サインインとすべてのフォーム送信は、ブラウザの `Origin` と Fione が見る `Host` を比べるため、ないと拒否されます (403)。
 
-MCP エンドポイント (`/mcp`) は同じポートにあります。ネットワーク外の MCP クライアントを許可しないなら、プロキシでブロックしてください ([MCP](/ja/docs/mcp)を参照)。
+MCP エンドポイント (`/mcp`) は同じポートにあります。ネットワーク外の MCP クライアントを許可しないなら、プロキシでブロックしてください ([MCP](/ja/docs/mcp)を参照)。クライアントに [OAuth でサインイン](/ja/docs/mcp#connecting-with-oauth)させる場合は、`/.well-known/` と `/oauth/` も通してください。
 
 ### セットアップトークン
 
@@ -190,11 +222,11 @@ docker compose -f docker/compose.yaml --env-file docker/.env logs fione | grep "
 
 ### 秘密鍵
 
-`/data/secret.key` (`fione-data` ボリューム上) は、セッションと学習済みモデルのマニフェストに署名します。ボリュームと一緒にバックアップしてください。失うか置き換えると、全員がもう一度サインインする必要があり、すでに学習したモデルは Fione が読み込めなくなります (署名の検証に通らなくなるため)。ダウンロード済みのサービング用ファイルは、Fione Serving が署名ではなくファイルのハッシュを確認するので、そのまま使えます。
+`/data/secret.key` (`fione-data` ボリューム上) は、セッションと学習済みモデルのマニフェストに署名します。ボリュームと一緒にバックアップしてください。失うか置き換えると、全員がもう一度サインインする必要があり、すでに学習したモデルは Fione が読み込めなくなります (署名の検証に通らなくなるため)。ダウンロード済みのサービング用ファイルは、Fione Serving が署名ではなくファイルのハッシュを確認するので、そのまま使えます。Web ページで追加したデータベース接続のパスワードも読めなくなるので、ページで入力し直してください。
 
 ### 一時領域
 
-アップロードとインポートは `TMPDIR` に一時保存されます。イメージはこれをデータボリューム上の `/data/tmp` に設定しています。アップロードは変換中 (CSV とその Parquet コピー) に約 2 倍の容量が必要です (gzip のアップロードは展開後の大きさで数え、圧縮ファイルの分も加わります)。既定の 1 GiB 上限なら 3 GiB 以上の空きを確保してください。
+アップロードとインポートは `TMPDIR` に一時保存されます。イメージはこれをデータボリューム上の `/data/tmp` に設定しています。アップロードは変換中 (CSV とその Parquet コピー) に約 2 倍の容量が必要です (gzip のアップロードは展開後の大きさで数え、圧縮ファイルの分も加わります)。既定の 1 GiB 上限なら 3 GiB 以上の空きを確保してください。文書の ZIP では、上限の最大で約 5 倍が必要になることがあります (ZIP、展開した PDF、そのテキスト、Parquet コピー)。
 
 ### ストレージ
 
