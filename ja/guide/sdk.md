@@ -54,7 +54,7 @@ print(fione.profile(project["id"], dataset["id"]))
 frame = fione.read(project["id"], dataset["id"])
 ```
 
-`create_project` と `upload` は、API が返す内容を辞書として返します。プロジェクトの `id` は `demo-1a2b3c` のような文字列、データセットの `id` は数値です。`upload` の 4 番目の引数でデータセットの `type` を指定できます。`"train"`（初期値）、`"test"`、`"predict"` のどれかです。
+`create_project` と `upload` は、API が返す内容を辞書として返します。プロジェクトの `id` は `demo-1a2b3c` のような文字列、データセットの `id` は数値です。`upload` には DataFrame か、そのまま送るファイルのパス (CSV、JSON、Excel、Parquet。gzip 圧縮の有無は問いません) を渡します。4 番目の引数でデータセットの `type` を指定できます。`"train"`（初期値）、`"test"`、`"predict"` のどれかです。
 
 ## 学習・待機・予測
 
