@@ -227,7 +227,8 @@ Training, prediction, explanation, module and export runs are all jobs. Submitti
 | Method and path | What it does | Who |
 |---|---|---|
 | `POST /projects/{project_id}/jobs/automl` | Trains on a `train` dataset: `dataset_id`, `config` (with `target`), optional `name` and optional `extra_dataset_ids`, up to 10 other `train` datasets of the project whose rows are only learned from, never validated (see [Extra training data](/guide/automl#extra-training-data)). | Write |
-| `POST /projects/{project_id}/jobs/batch-predict` | Predicts a dataset with a model: `model_id`, `dataset_id`, optional `include_columns`, `name`, `include_contributions`. | Write |
+| `POST /projects/{project_id}/jobs/batch-predict` | Predicts a dataset with a model: `model_id` or `model_alias` (a name such as `production`), `dataset_id`, optional `include_columns`, `name`, `include_contributions`. | Write |
+| `POST /models/{model_id}/retrain` | Trains on another `train` dataset (`dataset_id`, optional `name`) with the settings of the model; the new model records it as `parent_model_id`. | Write |
 | `POST /projects/{project_id}/jobs/explain` | Computes a model's stored explanation again: `model_id`, optional `dataset_id`. | Write |
 | `POST /projects/{project_id}/jobs/module` | Runs a [Python module](/guide/python-modules): `module_id`, `dataset_id`, `params`, optional `name`. | Write |
 | `POST /projects/{project_id}/jobs/export` | Exports every model of the project into one zip; download it from `GET /projects/{project_id}/exports/{job_id}` when done. One at a time per project (`409` otherwise). | Read |
