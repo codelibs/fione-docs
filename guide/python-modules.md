@@ -118,6 +118,9 @@ These come as pairs: a `train` module learns from a dataset, and a `predict` mod
 | `lowrank_predict` | Low-rank projection (project) | `module_model_id` (a state from `lowrank_train`), `error`, `output_columns` |
 | `isolation_train` | Isolation forest (train) | `columns`, `n_estimators` (default 100), `sample_size` (default 256), `seed`, `output_columns` |
 | `isolation_predict` | Isolation forest (score) | `module_model_id` (a state from `isolation_train`), `output_columns` |
+| `uplift_train` | Uplift (train) | `target`, `treatment`, `columns` (if empty, all the others that can be read), `seed`, `output_columns` |
+| `uplift_predict` | Uplift (predict) | `module_model_id` (a state from `uplift_train`), `output_columns` |
+| `uplift_curve` | Uplift curve | `score`, `treatment`, `target` |
 
 K-means and the Gaussian mixture add a `cluster` column (numbered from 0); with `probability`, the Gaussian mixture also adds `cluster_probability`, the probability of that cluster. The low-rank modules add `component_1`, `component_2` and so on; with `error`, also `reconstruction_error`, the sum of the squared differences between the row and what the components rebuild. The result holds only those columns, plus the input columns named in `output_columns`. With `columns` empty, a `train` module reads only the number columns, without those that look like an ID or hold one value, and a notice names what it left out; name them in `columns` to use them. Missing values are replaced by the column mean seen in training. Every chosen column must be an integer or float column (not text, a date or a boolean), or the job fails and names the offending columns, so list the numeric ones in `columns`. `nmf` needs values of 0 or more. `gmm_train` fits on at most 200,000 rows (a sample; every row is then assigned), can first make each column more normal with `power_transform` (Yeo-Johnson), and leaves a notice with the rows in each cluster and the BIC of the fit (lower is better when comparing runs with another `n_components` on the same columns). A `full` mixture is refused when `n_components` times the square of the number of columns passes 250,000; use `diag` or fewer columns. A `predict` module accepts only a state of its own `train` module from the same project.
 
@@ -136,6 +139,14 @@ To rank rows by how unusual they are (frauds, faults) when no column says which 
 ### Predicting the effect of an action (uplift) {#uplift}
 
 You need rows where the action was given to some and not to others (at random, ideally), with the outcome of each.
+
+With number and text columns, three built-in modules do it:
+
+- `uplift_train` takes the outcome (`target`: 1 and 0, or a number) and the column saying who got the action (`treatment`: 1 and 0). It learns one model from the rows with the action and one from the others, and gives each row `uplift`, `outcome_if_treated` and `outcome_if_not`; a training row is scored by models that did not learn from it. Leave identifiers and every column recorded after the action out of `columns`. Inputs are numbers, or text with at most 1,000 values; when `columns` is empty, other columns, such as dates, are left out and the job names them. Each group needs 20 rows or more.
+- `uplift_predict` scores other rows with those models.
+- `uplift_curve` measures a ranking on rows of the test: `score` is the column to rank by, with `treatment` and `target`. For each 1 % of the rows ranked first it gives `uplift`, `qini` (the outcomes gained over the untreated rate) and `qini_random`, and the job's notice gives the AUUC and the Qini coefficient: 0 for random order, higher for a better ranking. Each group needs 20 rows or more here too, and `uplift` and `qini` are 0 while the rows ranked first hold none of one group. To measure the training rows, keep `treatment` and `target` in the result of `uplift_train` with `output_columns`.
+
+Without the modules, one training and two predictions do it, with any kind of input column:
 
 1. Make a 0/1 column with `calc`, such as `treated` as `group == "email"`.
 2. Train on the outcome with `treated` as one of the inputs. Leave out the column the flag came from and every column recorded after the action.
