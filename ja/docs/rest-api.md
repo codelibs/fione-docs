@@ -209,7 +209,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | メソッドとパス | 内容 | 呼べる人 |
 |---|---|---|
 | `GET /projects/{project_id}/datasets` | プロジェクトのデータセット一覧。 | 読み取り |
-| `POST /projects/{project_id}/datasets` | multipart の `name`、`type`、`file` で CSV、JSON、Excel (`.xlsx`)、Parquet のファイルをアップロードします。gzip で圧縮したままでも送れます。[文書の ZIP](/ja/guide/zip-uploads)も送れます（応答の `skipped` に、読まなかったファイルの件数が理由ごとに入ります）。 | 書き込み |
+| `POST /projects/{project_id}/datasets` | multipart の `name`、`type`、`file` で CSV、JSON、Excel (`.xlsx`)、Parquet のファイルをアップロードします。gzip で圧縮したままでも送れます。[文書や画像の ZIP](/ja/guide/zip-uploads)も送れます（ZIP では、`skipped` に読まなかったファイルの件数が理由ごとに入ります）。画像の ZIP には `202` と `job_id` を返し、終了したジョブの結果に `dataset_id` があります。 | 書き込み |
 | `GET /projects/{project_id}/database-connections` | プロジェクトで使える[データベース接続](/ja/guide/database-import)の名前。 | 書き込み |
 | `GET /projects/{project_id}/datasets/{dataset_id}` | 列の `schema` つきの 1 つのデータセット。 | 読み取り |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | データセットを削除します。 | 書き込み |
@@ -224,7 +224,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 
 ### ジョブ
 
-学習、予測、説明、モジュール、エクスポート、データベースからの取り込みは、すべてジョブです。ジョブを投入すると、キューに入ったジョブがステータス `201` で返ります。
+学習、予測、説明、モジュール、エクスポート、データベースからの取り込み、画像の読み込みは、すべてジョブです。ジョブを投入すると、キューに入ったジョブがステータス `201` で返ります。
 
 | メソッドとパス | 内容 | 呼べる人 |
 |---|---|---|
@@ -242,7 +242,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 | `DELETE /jobs/{job_id}` | 終了済みのジョブを、イベントとログごと削除します。 | 書き込み |
 | `DELETE /jobs?project_id=<id>` | プロジェクトの終了済みジョブをすべて削除します。 | 書き込み |
 
-ジョブには、`id`、`kind`（`automl`、`batch_predict`、`explain`、`module`、`export_models`、`database_import`）、`project_id`、`owner_id`、`status`（`queued`、`running`、`done`、`failed`、`cancelled`）、投入時の `payload`、`result`、`message`、`stop_reason`、`degraded`、日時の `created_at`、`started_at`、`finished_at` があります。管理者以外には、エラーメッセージの最初の行だけが表示され、スタックトレースやファイルパスは含まれません。
+ジョブには、`id`、`kind`（`automl`、`batch_predict`、`explain`、`module`、`export_models`、`database_import`、`images`）、`project_id`、`owner_id`、`status`（`queued`、`running`、`done`、`failed`、`cancelled`）、投入時の `payload`、`result`、`message`、`stop_reason`、`degraded`、日時の `created_at`、`started_at`、`finished_at` があります。管理者以外には、エラーメッセージの最初の行だけが表示され、スタックトレースやファイルパスは含まれません。
 
 ### モデル
 

@@ -24,14 +24,14 @@ Compose 構成で `docker/.env` が効くのは、[Compose の変数](#compose-�
 | `FIONE_S3_ACCESS_KEY` | 未設定 | S3 のアクセスキー。Compose は `docker/.env` から取ります。 | 必ず自分の値を設定してください。 |
 | `FIONE_S3_SECRET_KEY` | 未設定 | S3 のシークレットキー。Compose は `docker/.env` から取ります。 | 必ず自分の値を設定してください。 |
 | `FIONE_S3_REGION` | `us-east-1` | S3 のリージョン名。 | `us-east-1` 以外の AWS S3 を使うとき。 |
-| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | アップロードするファイルの最大サイズ。データセット (gzip で圧縮したものは展開後の大きさにも、[文書の ZIP](/ja/guide/zip-uploads)は展開した中身とそのテキストの大きさにも適用)、インポートするモデル (こちらも 512 MiB まで)、Python モジュール (こちらも 256 KB まで) に適用されます。 | 上限を増減したいとき ([一時領域](#一時領域)に注意)。 |
+| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | アップロードするファイルの最大サイズ。データセット (gzip で圧縮したものは展開後の大きさにも、[文書の ZIP](/ja/guide/zip-uploads)は展開した中身とそのテキストの大きさにも、画像の ZIP は展開した中身の大きさにも適用)、インポートするモデル (こちらも 512 MiB まで)、Python モジュール (こちらも 256 KB まで) に適用されます。 | 上限を増減したいとき ([一時領域](#一時領域)に注意)。 |
 
 ### ジョブとモデル
 
 | 変数 | 既定値 | 内容 | 変更する場面 |
 |---|---|---|---|
 | `FIONE_MAX_CONCURRENT_TRAIN_JOBS` | `1` | 同時に実行する学習ジョブの数。残りはキューで待ちます。学習 1 件がすべての CPU コアを使います。 | 大きなマシンのときのみ。 |
-| `FIONE_MAX_CONCURRENT_SHORT_JOBS` | `4` | 同時に実行するその他のジョブ (予測、説明、エクスポート、Python モジュール、データベースからの取り込み) の数。 | ほとんど変更しません。 |
+| `FIONE_MAX_CONCURRENT_SHORT_JOBS` | `4` | 同時に実行するその他のジョブ (予測、説明、エクスポート、Python モジュール、データベースからの取り込み、画像の読み込み) の数。 | ほとんど変更しません。 |
 | `FIONE_EXPLAIN_AFTER_TRAINING` | `true` | 学習のたびに説明ジョブをキューに入れます。入力列の重要度と、重要な上位 10 列の部分依存曲線を、学習データのサンプルで計算します。 | 依頼があったときだけ説明したいなら `false` (混み合う環境で CPU を節約できます)。 |
 | `FIONE_IMAGE_TAG` | `dev` (イメージに埋め込み) | イメージのバージョンタグ。学習したモデルにはすべてこのタグが記録され、Fione Serving は自分のタグのモデルだけを読み込みます。 | 実行時ではなくビルド時に指定します (`--build-arg FIONE_IMAGE_TAG=…`)。 |
 | `FIONE_SERVING_IMAGE` | `ghcr.io/codelibs/fione-serving` | UI が表示する `docker run` コマンドに書かれるサービングイメージ。 | サービングイメージを別の場所で公開するとき。 |
@@ -47,6 +47,7 @@ Compose 構成で `docker/.env` が効くのは、[Compose の変数](#compose-�
 | `FIONE_LOGIN_WINDOW_SECS` | `900` (15 分) | この上限と次の上限の対象期間。 | ほとんど変更しません。 |
 | `FIONE_LOGIN_MAX_FAILURES_PER_IP` | `50` | 期間内に、ユーザー名に関係なくクライアントアドレスごとにパスワード確認が失敗できる回数。 | [リバースプロキシの背後で使う](#リバースプロキシの背後で使う)を参照。 |
 | `FIONE_TRUST_PROXY` | `false` | クライアントアドレスとホストを `X-Forwarded-For` / `X-Forwarded-Host` から取ります (最後の値、つまりプロキシが追加した値)。 | これらのヘッダーを付けるリバースプロキシの背後でのみ `true`。 |
+| `FIONE_IMAGE_MODEL_PATH` | 未設定 (Docker イメージでは設定済み) | [画像の ZIP](/ja/guide/zip-uploads#images) を読むモデルファイル (ONNX)。リポジトリの `docker/image-model-NOTICE` に SHA-256 が書かれたファイルだけを実行します。ないと画像の ZIP は拒否されます。 | Fione をイメージの外で動かすとき。そこに書かれたファイルをダウンロードして、パスを指定します。 |
 | `FIONE_SETUP_TOKEN` | 未設定 | 最初の管理者を作成するトークン (16 文字以上)。未設定のときは Fione が生成し、管理者ができるまで起動のたびにログへ出力します。 | 自分で決めたいとき (`docker/.env`)。 |
 | `FIONE_PUBLIC_URL` | 未設定 | ブラウザから見た Fione 自身のオリジン (`scheme://host[:port]`、パスなし)。例: `https://fione.example.com`。MCP エンドポイントは、ブラウザからのリクエスト (`Origin`) をこのオリジンと `localhost`、`127.0.0.1`、`[::1]` からのものだけ受け付けます。`https` のアドレス、またはポートを含めた `http://localhost` や `http://127.0.0.1` を設定すると、MCP クライアントが [OAuth でサインイン](/ja/docs/mcp#connecting-with-oauth)できるようになります。 | MCP クライアントにサインインさせるときや、ブラウザ上の MCP クライアントが別のアドレスで Fione に接続するとき。TLS プロキシの背後では `https` のオリジンを指定してください。Fione には分かりません。また、MCP クライアントが受け取る一度だけの URL (`create_upload_url`、`train_and_predict`) のアドレスにもなります。未設定のときはリクエストの `Host` が使われ (`FIONE_TRUST_PROXY` の影響は受けません)、リバースプロキシが内部の名前に書き換えていることがよくあります。 |
 | `FIONE_HISTORY_RETENTION_DAYS` | `365` | [操作履歴](/ja/guide/users-sharing#operation-history)を保存する日数。1 以上。これより古い行は、次の行を書き込むときに削除されます。 | 保存期間を長くする、または短くするとき。 |

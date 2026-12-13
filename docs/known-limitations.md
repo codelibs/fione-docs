@@ -56,6 +56,7 @@ What Fione does not do, or does with a catch, grouped by topic. Read the section
 - **The upload request stays open while the documents are read**, so a reverse proxy may give up first (raise its read timeout). Two ZIP files of documents are read at a time; a third is refused until one ends.
 - **PDFs are parsed in a separate process**, with a time limit for each file and, on Linux only, a limit of 2 GiB of address space (macOS does not enforce one, so there a crafted PDF can take more memory). The ZIP itself, text files and Word files are read in the web process.
 - **The rows of PDFs come after those of the other documents.**
+- **A [ZIP of images](/guide/zip-uploads#images) gives 384 numbers for each picture and nothing else.** Only the centre square of a picture is looked at, JPEG and PNG only, and a ZIP with any document in it is read as documents instead. A job reads from a few pictures to a few dozen a second on two CPU threads. A one-time upload URL, `train_and_predict` and `upload_dataset` do not take images, Fione Serving takes the `image_` columns rather than pictures, and the columns say nothing by themselves in explanations. Images are not read on an Intel Mac.
 
 ### Importing from a database {#database-imports}
 

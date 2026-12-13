@@ -209,7 +209,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 | Method and path | What it does | Who |
 |---|---|---|
 | `GET /projects/{project_id}/datasets` | The project's datasets. | Read |
-| `POST /projects/{project_id}/datasets` | Uploads a CSV, JSON, Excel (`.xlsx`) or Parquet file, as it is or compressed with gzip, or a [ZIP of documents](/guide/zip-uploads) (the answer then has `skipped`, the files not read by reason), as multipart `name`, `type` and `file`. | Write |
+| `POST /projects/{project_id}/datasets` | Uploads a CSV, JSON, Excel (`.xlsx`) or Parquet file, as it is or compressed with gzip, or a [ZIP of documents or images](/guide/zip-uploads), as multipart `name`, `type` and `file`. For a ZIP, `skipped` counts the files not read by reason. A ZIP of images answers `202` with a `job_id`; the finished job's result has the `dataset_id`. | Write |
 | `GET /projects/{project_id}/database-connections` | The names of the [database connections](/guide/database-import) the project may use. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}` | One dataset with its column `schema`. | Read |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | Deletes the dataset. | Write |
@@ -224,7 +224,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 
 ### Jobs
 
-Training, prediction, explanation, module, export and database import runs are all jobs. Submitting one returns the queued job with status `201`.
+Training, prediction, explanation, module, export, database import and image reading runs are all jobs. Submitting one returns the queued job with status `201`.
 
 | Method and path | What it does | Who |
 |---|---|---|
@@ -242,7 +242,7 @@ Training, prediction, explanation, module, export and database import runs are a
 | `DELETE /jobs/{job_id}` | Deletes a finished job with its events and logs. | Write |
 | `DELETE /jobs?project_id=<id>` | Deletes every finished job of the project. | Write |
 
-A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_models`, `database_import`), `project_id`, `owner_id`, `status` (`queued`, `running`, `done`, `failed`, `cancelled`), the submitted `payload`, `result`, `message`, `stop_reason`, `degraded` and the timestamps `created_at`, `started_at` and `finished_at`. Non-administrators see the first line of an error message, without tracebacks or file paths.
+A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_models`, `database_import`, `images`), `project_id`, `owner_id`, `status` (`queued`, `running`, `done`, `failed`, `cancelled`), the submitted `payload`, `result`, `message`, `stop_reason`, `degraded` and the timestamps `created_at`, `started_at` and `finished_at`. Non-administrators see the first line of an error message, without tracebacks or file paths.
 
 ### Models
 

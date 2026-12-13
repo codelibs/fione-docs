@@ -27,7 +27,7 @@ A project keeps your data, training runs, models and predictions together.
 
 ![Uploading training data](./img/upload.png)
 
-A [ZIP of documents](/guide/zip-uploads) can be uploaded too. A table file needs a header row with the column names and one example per row. Include the column you want to predict (the species of a flower, the price of a house) and the columns that may help predict it.
+A [ZIP of documents or images](/guide/zip-uploads) can be uploaded too. A table file needs a header row with the column names and one example per row. Include the column you want to predict (the species of a flower, the price of a house) and the columns that may help predict it.
 
 ## 3. Data analysis
 

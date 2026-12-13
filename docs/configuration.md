@@ -24,14 +24,14 @@ Read by the `fione` container at start. Booleans accept `true` / `false`.
 | `FIONE_S3_ACCESS_KEY` | unset | The S3 access key. Compose takes it from `docker/.env`. | Always set your own. |
 | `FIONE_S3_SECRET_KEY` | unset | The S3 secret key. Compose takes it from `docker/.env`. | Always set your own. |
 | `FIONE_S3_REGION` | `us-east-1` | The S3 region name. | For AWS S3 outside `us-east-1`. |
-| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | The largest file to upload: a dataset (a gzip-compressed one also once unpacked; a [ZIP of documents](/guide/zip-uploads) also by what is unpacked from it and by its text), a model to import (also at most 512 MiB) or a Python module (also at most 256 KB). | To allow bigger or smaller uploads (mind the [temporary space](#temporary-space)). |
+| `FIONE_MAX_UPLOAD_BYTES` | `1073741824` (1 GiB) | The largest file to upload: a dataset (a gzip-compressed one also once unpacked; a [ZIP of documents](/guide/zip-uploads) also by what is unpacked from it and by its text, a ZIP of images by what is unpacked from it), a model to import (also at most 512 MiB) or a Python module (also at most 256 KB). | To allow bigger or smaller uploads (mind the [temporary space](#temporary-space)). |
 
 ### Jobs and models
 
 | Variable | Default | What it does | When to change it |
 |---|---|---|---|
 | `FIONE_MAX_CONCURRENT_TRAIN_JOBS` | `1` | How many training jobs run at once; others wait in the queue. Each training uses all CPU cores. | Only on large machines. |
-| `FIONE_MAX_CONCURRENT_SHORT_JOBS` | `4` | How many other jobs (predictions, explanations, exports, Python modules, database imports) run at once. | Rarely. |
+| `FIONE_MAX_CONCURRENT_SHORT_JOBS` | `4` | How many other jobs (predictions, explanations, exports, Python modules, database imports, reading images) run at once. | Rarely. |
 | `FIONE_EXPLAIN_AFTER_TRAINING` | `true` | Queues an explain job after each training: the importance of the inputs and the partial dependence curves of the 10 most important, computed on a sample of the training data. | Set `false` to explain models only when someone asks (saves CPU on busy installs). |
 | `FIONE_IMAGE_TAG` | `dev` (baked into the image) | The image's version tag. Every trained model records it, and Fione Serving only loads models of its own tag. | Set at build time (`--build-arg FIONE_IMAGE_TAG=…`), not at run time. |
 | `FIONE_SERVING_IMAGE` | `ghcr.io/codelibs/fione-serving` | The serving image named in the `docker run` command the UI shows. | If you publish the serving image elsewhere. |
@@ -47,6 +47,7 @@ Read by the `fione` container at start. Booleans accept `true` / `false`.
 | `FIONE_LOGIN_WINDOW_SECS` | `900` (15 minutes) | The window of this limit and of the next one. | Rarely. |
 | `FIONE_LOGIN_MAX_FAILURES_PER_IP` | `50` | Failed password checks per client address in the window, whatever the usernames. | See [Behind a reverse proxy](#behind-a-reverse-proxy). |
 | `FIONE_TRUST_PROXY` | `false` | Takes the client address and host from `X-Forwarded-For` / `X-Forwarded-Host` (the last value, the one your proxy added). | Set `true` only behind a reverse proxy that sets these headers. |
+| `FIONE_IMAGE_MODEL_PATH` | unset (set in the Docker image) | The model file (ONNX) that reads a [ZIP of images](/guide/zip-uploads#images). Only the file whose SHA-256 is named in `docker/image-model-NOTICE` of the repository is run. Without it a ZIP of images is refused. | When Fione runs outside its image: download the file named there and give its path. |
 | `FIONE_SETUP_TOKEN` | unset | The token that creates the first administrator, at least 16 characters. When unset, Fione generates one and writes it to the log at every start until an administrator exists. | To choose it yourself (`docker/.env`). |
 | `FIONE_PUBLIC_URL` | unset | Fione's own origin as browsers reach it (`scheme://host[:port]`, no path), for example `https://fione.example.com`. Set to an `https` address, or to `http://localhost` or `http://127.0.0.1` with its port, it also lets MCP clients [sign in with OAuth](/docs/mcp#connecting-with-oauth). The MCP endpoint accepts browser requests (`Origin`) only from this origin and from `localhost`, `127.0.0.1` or `[::1]`. | To let MCP clients sign in, or when a browser-based MCP client reaches Fione at another address. Behind a TLS proxy, give the `https` origin: Fione cannot tell it. Also the address in the one-time URLs that MCP clients get (`create_upload_url`, `train_and_predict`); without it they use the `Host` of the request (`FIONE_TRUST_PROXY` does not change this), which a reverse proxy often rewrites to an internal name. |
 | `FIONE_HISTORY_RETENTION_DAYS` | `365` | How many days the [operation history](/guide/users-sharing#operation-history) is kept. At least 1; older rows are deleted when the next one is written. | To keep it longer or shorter. |
