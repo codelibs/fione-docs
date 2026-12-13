@@ -319,7 +319,7 @@ The cross-validation scores are slightly optimistic; data held back from trainin
 Each dataset has a fingerprint: the SHA-256 of the file Fione stores for it. The **Lineage** card of a dataset's page shows its first 12 characters and links:
 
 - what made the data: a Python module, a batch prediction or a database connection, and the datasets it read (uploaded data has no such line)
-- the datasets made from this data and the models trained on it
+- the datasets made from this data and the models that learned from it, as training data or extra training data
 - other datasets of the project with the same data
 
 A model keeps the fingerprint of its training data, so its page still shows it after the dataset is deleted. A deleted dataset or model is named by its number. **Compare two models** treats equal fingerprints as the same data. In the REST API, datasets have `digest` and `source`, and models have `dataset_digest`.
