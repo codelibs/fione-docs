@@ -20,6 +20,8 @@ A project keeps your data, training runs, models and predictions together.
 1. Open **Projects**, type a name under **New project** (for example `Iris`) and press **Create project**.
 2. Open the project.
 
+**No file at hand?** Under **Try with sample data** on **Projects**, two buttons each create a project with made-up data: one predicts yes or no (will a member leave?), one a number (the drinks a shop sells in a day). Each holds 400 rows of training data and 20 rows to predict, with names in the language of the screen. In the project press **Continue to data analysis** and go on from [Data analysis](#_3-data-analysis).
+
 ## 2. Upload data
 
 1. In the project, press **Upload training data**.
@@ -84,6 +86,8 @@ If training hit an error, Fione keeps the best model it had by then and says so 
 The **Predictions** page shows the first rows and offers the file for download (for `iris.csv`, **Download predict_iris.csv**). The file has a `predict` column with the predicted class, and one `p_<class>` column per class with its probability. For a regression model, `predict` is the predicted number, usually with its range in `predict_lower` and `predict_upper` (see [The range of a prediction](/guide/automl#prediction-range)). Fione warns when 5% or more of the rows have a value of a number column outside the range seen in training; check those predictions. The result is also stored in the project as a dataset of the kind **Predictions**.
 
 Under **Why these predictions**, Fione shows for the first 5 rows which columns moved each prediction most, starting from the average prediction.
+
+**Search inputs.** **Search inputs** on a model's page (**Open advanced details** on the summary leads there) looks for the inputs that make the prediction as high or as low as possible, or close to a value; for a classification, the probability of the class you pick. For each column choose **Keep**, **Vary in a range**, **Vary among choices** or **Fix to a value**, and optionally give a training row to start from. The page shows up to 5 distinct inputs, the best first, with warnings for values outside the training rows. It tells what the model predicts for those values, not what setting them would cause.
 
 ## 7. Serve the model
 
