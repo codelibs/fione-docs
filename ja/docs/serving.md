@@ -106,9 +106,9 @@ curl -s -X POST localhost:8081/invocations -H "Authorization: Bearer $FIONE_SERV
 
 | ステータス | 条件 |
 |---|---|
+| 400 | ボディが JSON でない (または `NaN` / `Infinity` を含む)、オブジェクトでない、`instances` のリストがない、または `contributions` の値が `true`・`false`・`null` 以外。 |
 | 401 | API キーを設定していて、リクエストがそのキーを送っていない。 |
 | 408 | ボディが 30 秒以内に届ききらなかった。 |
-| 400 | ボディが JSON でない (または `NaN` / `Infinity` を含む)、オブジェクトでない、`instances` のリストがない、または `contributions` の値が `true`・`false`・`null` 以外。 |
 | 413 | ボディが `FIONE_SERVING_MAX_BODY` (10 MiB) を超える、インスタンスが `FIONE_SERVING_MAX_INSTANCES` (10,000) を超える、または寄与を求めるインスタンスが `FIONE_SERVING_MAX_CONTRIBUTION_INSTANCES` (100) を超える。 |
 | 422 | クラスと列が非常に多いモデルで寄与を求め、許されるインスタンス数がそれより少ない (または 0) 。 |
 | 503 | すでに 16 件 (`FIONE_SERVING_MAX_REQUESTS`) のリクエストが実行中か待ちになっている、または寄与を求めるリクエストが多すぎる。レスポンスに `Retry-After: 1` が付きます。 |

@@ -106,9 +106,9 @@ Errors that refuse the whole request answer `{"error": "..."}`:
 
 | Status | When |
 |---|---|
+| 400 | The body is not JSON (or holds `NaN` / `Infinity`), is not an object, has no `instances` list, or has a `contributions` value that is not `true`, `false` or `null`. |
 | 401 | An API key is set and the request does not send it. |
 | 408 | The body did not fully arrive within 30 seconds. |
-| 400 | The body is not JSON (or holds `NaN` / `Infinity`), is not an object, has no `instances` list, or has a `contributions` value that is not `true`, `false` or `null`. |
 | 413 | The body is larger than `FIONE_SERVING_MAX_BODY` (10 MiB), has more than `FIONE_SERVING_MAX_INSTANCES` (10,000) instances, or asks for contributions for more than `FIONE_SERVING_MAX_CONTRIBUTION_INSTANCES` (100). |
 | 422 | Contributions were asked for a model with so many classes and columns that fewer instances (or none) are allowed. |
 | 503 | 16 requests (`FIONE_SERVING_MAX_REQUESTS`) are already running or waiting, or too many requests for contributions are running; the response has `Retry-After: 1`. |
