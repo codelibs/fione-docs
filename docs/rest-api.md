@@ -157,7 +157,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 }
 ```
 
-Each row's `bias` and `contributions` add up to its `prediction`. Instead of `instances` you can give a `dataset_id` with `offset` and `limit`.
+Each row's `bias` and `contributions` add up to its `prediction`. Instead of `instances` you can give a `dataset_id` with `offset` and `limit`. Rows with long texts allow fewer: a request with more of them than it takes answers `422`.
 
 ## Endpoints
 
@@ -187,7 +187,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 |---|---|---|
 | `GET /users` | All users: `id`, `username`, `role`. | Administrator |
 | `POST /users` | Creates a user from `username`, `password` and `role` (`admin`, `editor` or `viewer`). | Administrator |
-| `PATCH /users/{user_id}` | Changes `role` and/or `password`. Giving up your own administrator role is refused (`409`). | Administrator |
+| `PATCH /users/{user_id}` | Changes `role` and/or `password`. On your own account, giving up the administrator role and setting a password are refused (`409`); change your own password with `POST /auth/password`. | Administrator |
 | `DELETE /users/{user_id}` | Deletes a user. Refused (`409`) for the last administrator, yourself, and owners of projects or jobs. | Administrator |
 | `POST /tokens` | Creates a token for you from a `name`, with optional `scopes` (`write`, `train`; `read` is always given, and all the caller has when left out) and `expires_at` (a time with a time zone). The response holds the plaintext `token`, shown only once. | Signed in |
 | `GET /tokens` | Your tokens (never the token itself), with their `scopes`, `expires_at`, `last_used_at`, `expired` and `revoked`. Administrators can pass `user_id`. | Signed in |
@@ -199,7 +199,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 |---|---|---|
 | `GET /projects` | The projects you can see. | Signed in |
 | `POST /projects` | Creates a project from a `name` (1 to 100 characters). | Administrator or editor |
-| `GET /projects/{project_id}` | The project with its `owner`, your `access` (`owner`, `editor` or `viewer`) and its `members`. | Read |
+| `GET /projects/{project_id}` | The project with its `owner` and your `access` (`owner`, `editor` or `viewer`); with owner access, also its `members`. | Read |
 | `DELETE /projects/{project_id}` | Stops its jobs, then deletes the project with its datasets, models and jobs. | Owner |
 | `POST /projects/{project_id}/share` | Shares with `username` at `access` `editor` or `viewer`; sharing again changes the access. | Owner |
 | `DELETE /projects/{project_id}/share/{username}` | Removes a member. | Owner |
@@ -269,7 +269,7 @@ A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_
 |---|---|---|
 | `GET /models/{model_id}/diagnostics` | Confusion matrix, per-class metrics, curves or residuals from cross-validation. | Read |
 | `GET /models/{model_id}/explanations` | The stored explanation: importance and partial dependence curves, with its `status`. | Read |
-| `POST /models/{model_id}/contributions` | Each row's contributions: up to 100 `instances`, or `dataset_id` with `offset` and `limit`; optional `class_index`. | Read |
+| `POST /models/{model_id}/contributions` | Each row's contributions: up to 100 `instances`, or `dataset_id` with `offset` and `limit`; optional `class_index`. Rows with long texts allow fewer (`422`). | Read |
 | `POST /models/{model_id}/partial-dependence` | How the average output changes with `column`; optional `dataset_id`, `grid`, `rows`, `ice`, `class_index`. | Read |
 | `POST /models/{model_id}/input-search` | Searches for inputs that make the prediction high, low or close to a value (see [below](#input-search)). | Read |
 

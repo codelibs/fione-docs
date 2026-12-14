@@ -49,7 +49,7 @@ The **Explain** tab shows how the model uses its inputs, worked out from the mod
 
 An **explanation job** computes it after each training (it appears in the job list as **Explanation**; the server can be set not to queue it, see [Configuration](/docs/configuration)). It reads up to 10,000 rows of the training data and stores two things:
 
-- **Which inputs matter most**: how much each column moved the predictions, on average over the rows, as a share of all the columns' effect. It is the mean absolute contribution (see [below](#contributions)) of at most 1,000 rows, sampled so that each class keeps its share. This is different from the **Importance** tab, which comes from how the models were built (gain, impurity, weights): the Explain tab comes from the predictions themselves. A derived feature counts for the columns it reads, split equally when it reads several.
+- **Which inputs matter most**: how much each column moved the predictions, on average over the rows, as a share of all the columns' effect. It is the mean absolute contribution (see [below](#contributions)) of at most 1,000 rows (fewer where texts are long), sampled so that each class keeps its share. This is different from the **Importance** tab, which comes from how the models were built (gain, impurity, weights): the Explain tab comes from the predictions themselves. A derived feature counts for the columns it reads, split equally when it reads several.
 - **Partial dependence** curves for the 10 most important columns (see the next section).
 
 The tab says when and from how many rows of which dataset the explanation was computed.
@@ -61,7 +61,7 @@ The tab says when and from how many rows of which dataset the explanation was co
 Choose a column under **How the prediction changes with one input** and press **Show**. The thick line is the average prediction when the column is set to each value in every row, with the other columns unchanged; each faint line is one row (single-row lines are kept for one class only, at most 50 rows). A steep line means the column strongly moves the prediction; a flat one, that it hardly matters; a bend, a non-linear effect.
 
 - Numbers use up to 20 points from the 2nd to the 98th percentile of the column, so rare extremes are left out. A category uses its most frequent levels (up to 19) and a point for missing values. Times are in UTC. Levels the model never saw in training can appear; the model treats them as unknown.
-- Columns whose curve is already stored are marked **(ready)**. For any other column of the model, the curve is computed on the spot from at most 300 rows, so its points can differ slightly from stored curves.
+- Columns whose curve is already stored are marked **(ready)**. For any other column of the model, the curve is computed on the spot from at most 300 rows (fewer for wide models or long texts), so its points can differ slightly from stored curves.
 - For more than two classes, choose the class under **Show the chance of**; for two classes the curve is the probability of the second class, and for regression the predicted value.
 
 ## Each prediction's contributions {#contributions}
@@ -80,7 +80,7 @@ For a model with [calibrated probabilities](/guide/automl#calibrated-probabiliti
 
 ### In the prediction results
 
-When you open the result of a prediction, a card, **Why these predictions**, explains the first 5 rows: for each row, the columns that moved the prediction most (top 5), with the column's value in that row and its effect in percentage points (or in the target's units), then **Other columns** together. It starts from the **Average prediction**. For a model that takes a while to explain, press **Show why** to compute the reasons when you ask. A model with very many columns and classes is not explained there.
+When you open the result of a prediction, a card, **Why these predictions**, explains the first 5 rows (fewer when they hold long texts): for each row, the columns that moved the prediction most (top 5), with the column's value in that row and its effect in percentage points (or in the target's units), then **Other columns** together. It starts from the **Average prediction**. For a model that takes a while to explain, press **Show why** to compute the reasons when you ask. A model with very many columns and classes is not explained there.
 
 ### In batch predictions
 
@@ -98,7 +98,7 @@ curl -s -X POST http://127.0.0.1:8080/api/v1/models/<model-id>/contributions \
   -d '{"instances":[{"sepal length (cm)":5.1,"sepal width (cm)":3.5,"petal length (cm)":1.4,"petal width (cm)":0.2}]}'
 ```
 
-Give either up to 100 `instances` (objects keyed by column, like Fione Serving) or a `dataset_id` with an `offset` and a `limit`. Each row of the answer has the `prediction`, the `bias` and the `contributions` per column, with a `class_index` for more than two classes. Related endpoints:
+Give either up to 100 `instances` (objects keyed by column, like Fione Serving) or a `dataset_id` with an `offset` and a `limit`. Each row of the answer has the `prediction`, the `bias` and the `contributions` per column, with a `class_index` for more than two classes. Rows with long texts allow fewer: a request with more of them than it takes answers `422`. Related endpoints:
 
 - `POST /api/v1/models/{id}/partial-dependence`: one column's curve (`column`, optionally `dataset_id`, `grid`, `rows`, `ice`, `class_index`).
 - `GET /api/v1/models/{id}/explanations`: the stored importance and curves, and the status of the explanation job.

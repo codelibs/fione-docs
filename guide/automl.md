@@ -291,7 +291,7 @@ The answer lists the best distinct inputs with their predictions, and warns wher
 
 ## See the model as rules {#rules}
 
-On the summary of a model, **See roughly how the model decides** shows a small tree of at most three questions, fitted to what the model predicts for up to 2,000 rows of its training data. Each end of the tree gives a prediction, how many rows reach it and, for classification, the share of them the model puts in that class. Above the tree, the page says how often the rules agree with the model (for a number, how much of the difference between predictions they explain), measured on rows the tree was not made from. Read them as a sketch, and more cautiously the lower that figure is. Dates and columns of over 20 different values that are not numbers are left out and named.
+On the summary of a model, **See roughly how the model decides** shows a small tree of at most three questions, fitted to what the model predicts for up to 2,000 rows of its training data (fewer where texts are long). Each end of the tree gives a prediction, how many rows reach it and, for classification, the share of them the model puts in that class. Above the tree, the page says how often the rules agree with the model (for a number, how much of the difference between predictions they explain), measured on rows the tree was not made from. Read them as a sketch, and more cautiously the lower that figure is. Dates and columns of over 20 different values that are not numbers are left out and named.
 
 ## Models, leaderboards and scores {#models}
 
@@ -332,7 +332,7 @@ Equal fingerprints mean the same data. Different fingerprints do not prove that 
 
 **Export** on a model's page downloads that model as a zip; anyone who can read the project can do it. **Export all models** on the **Models** page packs every model of the project into one zip as a job; only the latest such export of a project is kept, and a new one replaces it.
 
-**Import a model** on the **Models** page (administrators only) adds a zip made by **Export** (one model; unpack an **Export all models** zip and import its `model-<id>.zip` files one by one), from this or another Fione installation, to the project. A model file can run code on the server when it is loaded, so Fione loads only models whose signature was made by this installation. For a model from another installation, an administrator who knows where the file comes from can tick **Trust a model from another Fione installation**. The model is then marked **Imported, unverified**, and the web pages do not open it to explain it; only an explanation job can. An export may be at most 512 MiB.
+**Import a model** on the **Models** page (administrators only) adds a zip made by **Export** (one model; unpack an **Export all models** zip and import its `model-<id>.zip` files one by one), from this or another Fione installation, to the project. A model file can run code on the server when it is loaded, so Fione loads only models whose signature was made by this installation. For a model from another installation, an administrator who knows where the file comes from can tick **Trust a model from another Fione installation**. The model is then marked **Imported, unverified**, and the web pages do not open it to explain it; only an explanation job can. The mark stays through export and import. An export may be at most 512 MiB.
 
 ### Use a model in MLflow {#export-mlflow}
 

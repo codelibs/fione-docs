@@ -75,7 +75,7 @@ Open the account menu and choose **Operation history**. It lists, newest first:
 - the changes signed-in users make through the web UI, the REST API and the one-time upload URLs, sign-ins included;
 - each tool call the server runs for an [MCP client](/guide/mcp), reading tools included.
 
-Each row shows the time, the user, the way in (web UI, REST API or MCP), the operation (the REST route or the tool name), the project, the ids or arguments, and the result. File contents and rows of data are not stored. The history is kept for 365 days by default (`FIONE_HISTORY_RETENTION_DAYS`), and stays when a user or a project is deleted. A script can read it with [`GET /api/v1/system/history`](/docs/rest-api).
+Each row shows the time, the user, the way in (web UI, REST API or MCP), the operation (the REST route or the tool name), the project, the ids or arguments, and the result. For a change to sharing, users (a password reset included), API tokens, the MCP switches, database connections or the consent for the assistant's remote host, the row also says what it was about, such as a name, the role or access, or a token's name and scopes; it never holds a password or a token. The row for deleting a user holds the user's number, not the name. File contents and rows of data are not stored. The history is kept for 365 days by default (`FIONE_HISTORY_RETENTION_DAYS`), and stays when a user or a project is deleted. A script can read it with [`GET /api/v1/system/history`](/docs/rest-api).
 
 It does not list reads and downloads through the web UI, the REST API or a one-time URL, refused sign-ins, predictions of Fione Serving, or what a job does after it is queued.
 

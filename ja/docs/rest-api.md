@@ -157,7 +157,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 }
 ```
 
-各行の `bias` と `contributions` を合計すると `prediction` になります。`instances` の代わりに、`dataset_id` と `offset`、`limit` を指定することもできます。
+各行の `bias` と `contributions` を合計すると `prediction` になります。`instances` の代わりに、`dataset_id` と `offset`、`limit` を指定することもできます。テキストが長い行は、指定できる行数が少なくなります。受け付ける数より多く指定すると `422` を返します。
 
 ## エンドポイント
 
@@ -187,7 +187,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 |---|---|---|
 | `GET /users` | 全ユーザー: `id`、`username`、`role`。 | 管理者 |
 | `POST /users` | `username`、`password`、`role`（`admin`、`editor`、`viewer`）でユーザーを作成します。 | 管理者 |
-| `PATCH /users/{user_id}` | `role` や `password` を変更します。自分の管理者ロールを外す操作は拒否されます（`409`）。 | 管理者 |
+| `PATCH /users/{user_id}` | `role` や `password` を変更します。自分のアカウントでは、管理者ロールを外す操作とパスワードの設定は拒否されます（`409`）。自分のパスワードは `POST /auth/password` で変更します。 | 管理者 |
 | `DELETE /users/{user_id}` | ユーザーを削除します。最後の管理者、自分自身、プロジェクトやジョブを持つユーザーは拒否されます（`409`）。 | 管理者 |
 | `POST /tokens` | `name` と、任意の `scopes`（`write`、`train`。`read` は常に付き、省略すると呼び出し元のすべて）と `expires_at`（タイムゾーン付きの日時）を指定して自分のトークンを作成します。レスポンスに平文の `token` が含まれ、表示されるのは一度だけです。 | ログイン済み |
 | `GET /tokens` | 自分のトークン一覧（トークン本体は含まれません）。`scopes`、`expires_at`、`last_used_at`、`expired`、`revoked` があります。管理者は `user_id` を指定できます。 | ログイン済み |
@@ -199,7 +199,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 |---|---|---|
 | `GET /projects` | 見られるプロジェクト一覧。 | ログイン済み |
 | `POST /projects` | `name`（1〜100 文字）でプロジェクトを作成します。 | 管理者または編集者 |
-| `GET /projects/{project_id}` | プロジェクトと、その `owner`、あなたの `access`（`owner`、`editor`、`viewer`）、`members`。 | 読み取り |
+| `GET /projects/{project_id}` | プロジェクトと、その `owner`、あなたの `access`（`owner`、`editor`、`viewer`）。所有者の権限がある場合は `members` も含みます。 | 読み取り |
 | `DELETE /projects/{project_id}` | ジョブを停止してから、データセット、モデル、ジョブごとプロジェクトを削除します。 | 所有者 |
 | `POST /projects/{project_id}/share` | `username` と `access`（`editor` か `viewer`）で共有します。もう一度共有すると権限が変わります。 | 所有者 |
 | `DELETE /projects/{project_id}/share/{username}` | メンバーを外します。 | 所有者 |
@@ -269,7 +269,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 |---|---|---|
 | `GET /models/{model_id}/diagnostics` | 交差検証による混同行列、クラスごとの指標、曲線、残差。 | 読み取り |
 | `GET /models/{model_id}/explanations` | 保存済みの説明（重要度と部分依存曲線）と、その `status`。 | 読み取り |
-| `POST /models/{model_id}/contributions` | 各行の寄与度。最大 100 件の `instances`、または `dataset_id` と `offset`、`limit`。任意で `class_index`。 | 読み取り |
+| `POST /models/{model_id}/contributions` | 各行の寄与度。最大 100 件の `instances`、または `dataset_id` と `offset`、`limit`。任意で `class_index`。テキストが長い行は指定できる行数が少なくなります（`422`）。 | 読み取り |
 | `POST /models/{model_id}/partial-dependence` | `column` を変えたときの平均出力の変化。任意で `dataset_id`、`grid`、`rows`、`ice`、`class_index`。 | 読み取り |
 | `POST /models/{model_id}/input-search` | 予測が高くなる、低くなる、ある値に近づく入力を探します（[後述](#input-search)）。 | 読み取り |
 
