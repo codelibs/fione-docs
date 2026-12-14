@@ -127,6 +127,7 @@ Used by `docker/compose.yaml`. Copy `docker/.env.example` to `docker/.env` and f
 | `FIONE_PUBLIC_URL` | no | Fione's origin as browsers reach it, passed to Fione (see above). |
 | `FIONE_DATABASE_CONNECTIONS` | no | Passed to Fione (see [Database connections](#database-connections)). |
 | `FIONE_SERVING_PORT` | no | The host port of the optional `fione-serving` service (default `8081`, on 127.0.0.1). |
+| `FIONE_SERVING_API_KEY` | no | The [API key](/docs/serving#api-key) of the optional `fione-serving` service (default: none, so requests need no key). |
 | `FIONE_MODEL_DIR` | no | The model directory the `fione-serving` service mounts (default `docker/model` in the repository). |
 | `FIONE_LLM_BASE_URL` | no | Passed to Fione (see above). Empty: the provider's default, with `ollama` the Ollama on the host, `http://host.docker.internal:11434/v1`. Set it to `http://ollama:11434/v1` when you use the `ollama` profile. |
 | `FIONE_LLM_PROVIDER` | no | Passed to Fione (default `none`, the assistant off; `ollama`, or `claude` with the key below). |
@@ -147,13 +148,15 @@ The serving image reads these (see [Fione Serving](/docs/serving)):
 |---|---|---|
 | `FIONE_MODEL_DIR` | `/model` | The model directory (`manifest.json` and `model.joblib`). |
 | `FIONE_IMAGE_TAG` | the image's tag | Must equal the tag recorded in the model. |
+| `FIONE_SERVING_API_KEY` | unset | The key that `/invocations` and `/model` require as `Authorization: Bearer <key>`; unset or empty, none. See [API key](/docs/serving#api-key). |
 | `FIONE_SERVING_MAX_BODY` | `10485760` (10 MiB) | The largest `/invocations` request body, in bytes. |
 | `FIONE_SERVING_MAX_INSTANCES` | `10000` | The most instances in one request. |
+| `FIONE_SERVING_MAX_REQUESTS` | `16` | How many `/invocations` requests may run or wait for the model at once; another one gets 503 at once. |
 | `FIONE_SERVING_MAX_CONTRIBUTION_INSTANCES` | `100` | The most instances in one request that asks for contributions (`"contributions": true`). Plain predictions wait while such a request computes; a lower value shortens the wait. |
 | `FIONE_SERVING_MAX_CONTRIBUTION_REQUESTS` | `2` | How many requests for contributions run at once; another one gets 503 at once. |
 | `PORT` | `8080` | The port inside the container. |
 
-A `FIONE_SERVING_*` value must be a whole number of at least 1; otherwise the container prints one line and exits with status 1.
+A `FIONE_SERVING_MAX_*` value must be a whole number of at least 1, and `FIONE_SERVING_API_KEY` must be printable ASCII with no spaces around it; otherwise the container prints one line and exits with status 1.
 
 ## fione-sdk variables
 

@@ -31,17 +31,17 @@ docker build -f docker/Dockerfile.serving --build-arg FIONE_IMAGE_TAG=dev \
 モデルの**予測結果サマリー**ページにある**自分のシステムで使う**カードに、**サービング用ファイルをダウンロード**ボタンと、実行するコマンドが表示されます。タグ `dev` のイメージで学習したモデルでは次のとおりです。
 
 ```sh
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
 ```
 
 ファイルを展開した場所で実行してください。zip には `model/` ディレクトリがあり、中に `manifest.json` と `model.joblib` が入っています。
 
 ```sh
 unzip fione-serving-*.zip
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
 ```
 
-API はコンテナ内のポート 8080 で待ち受けます (`-p 8081:8080` でホストの 8081 に、ホストのすべてのネットワークインターフェースで公開されます)。**この API には認証がありません**。回数の制限もありません。サイズの上限 (後述) 内の予測のリクエストはすべて受け付けられ、1 つずつ順に計算されます (同時に受け付ける数を超えると断られるのは、[寄与](#寄与)を求めるリクエストだけです)。このマシンの中に留めるには `-p 127.0.0.1:8081:8080` で公開し、ほかの人に提供するには認証付きのリバースプロキシを前に置いてください。プロセスは root ではないユーザーで動き、`/model` を読むだけです。
+API はコンテナ内のポート 8080 で待ち受けます (`-p 8081:8080` でホストの 8081 に、ホストのすべてのネットワークインターフェースで公開されます)。**[API キー](#api-key)を設定しないと、このポートに接続できる人は誰でも予測できます。** API をこのマシンの中に留めるには、`-p 127.0.0.1:8081:8080` で公開してください。プロセスは root ではないユーザーで動き、`/model` を読むだけです。
 
 モデルを提供できないときは、コンテナが 1 行のメッセージを出力して終了ステータス 1 で終了します。例:
 
@@ -62,6 +62,19 @@ FIONE_MODEL_DIR=$PWD/model docker compose -f docker/compose.yaml --env-file dock
 
 API は `127.0.0.1:8081` で公開され (ポートは `FIONE_SERVING_PORT` で変更できます)、専用の Compose ネットワークで動くので、提供中のモデルから Fione のストレージには接続できません。
 
+## API キー {#api-key}
+
+`FIONE_SERVING_API_KEY` を設定すると、キーが必要になります。長いランダムな値を、表示可能な ASCII 文字で指定してください。
+
+```sh
+export FIONE_SERVING_API_KEY="$(openssl rand -hex 32)"
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
+```
+
+`-e FIONE_SERVING_API_KEY` はシェルの変数をコンテナに渡すので、`export` してください。設定していなければ、API はキーを求めません。Compose では、シェルか `docker/.env` で設定します。
+
+設定すると、`POST /invocations` と `GET /model` は `Authorization: Bearer <key>` ヘッダーのあるリクエストだけに応答し、ほかはステータス 401 になります。`GET /ping` と `GET /` はキーが要らないので、ヘルスチェックはそのまま動きます。キーは共有する 1 つの秘密です。変えるには、別の値でコンテナを起動し直します。サーバーは平文の HTTP なので、他のマシンに提供するときは TLS のリバースプロキシを前に置いてください。
+
 ## API
 
 レスポンスは JSON です。リクエストボディに特定の `Content-Type` は必要ありません。
@@ -71,7 +84,8 @@ API は `127.0.0.1:8081` で公開され (ポートは `FIONE_SERVING_PORT` で�
 各インスタンスを予測します。リクエストは `{"instances": [...]}` で、1 行につき 1 つのオブジェクトに、すべての入力列の値を入れます。余分なキーは無視されます。
 
 ```sh
-curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -d '{"instances":[
+curl -s -X POST localhost:8081/invocations -H "Authorization: Bearer $FIONE_SERVING_API_KEY" \
+  -H 'Content-Type: application/json' -d '{"instances":[
   {"sepal length (cm)":5.1,"sepal width (cm)":3.5,"petal length (cm)":1.4,"petal width (cm)":0.2},
   {"sepal length (cm)":6.3,"sepal width (cm)":3.3,"petal length (cm)":6.0}]}'
 ```
@@ -92,19 +106,40 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 | ステータス | 条件 |
 |---|---|
+| 401 | API キーを設定していて、リクエストがそのキーを送っていない。 |
+| 408 | ボディが 30 秒以内に届ききらなかった。 |
 | 400 | ボディが JSON でない (または `NaN` / `Infinity` を含む)、オブジェクトでない、`instances` のリストがない、または `contributions` の値が `true`・`false`・`null` 以外。 |
 | 413 | ボディが `FIONE_SERVING_MAX_BODY` (10 MiB) を超える、インスタンスが `FIONE_SERVING_MAX_INSTANCES` (10,000) を超える、または寄与を求めるインスタンスが `FIONE_SERVING_MAX_CONTRIBUTION_INSTANCES` (100) を超える。 |
 | 422 | クラスと列が非常に多いモデルで寄与を求め、許されるインスタンス数がそれより少ない (または 0) 。 |
-| 503 | 寄与を求めるリクエストが多すぎる。レスポンスに `Retry-After: 1` が付きます。 |
+| 503 | すでに 16 件 (`FIONE_SERVING_MAX_REQUESTS`) のリクエストが実行中か待ちになっている、または寄与を求めるリクエストが多すぎる。レスポンスに `Retry-After: 1` が付きます。 |
 
-上限は変更できます ([サービングイメージの設定](#サービングイメージの設定)を参照)。
+30 秒を除く上限は変更できます ([サービングイメージの設定](#サービングイメージの設定)を参照)。
+
+リクエストは、ボディを読む前から応答するまで `FIONE_SERVING_MAX_REQUESTS` に数えます。`/ping` と `/model` は数えません。1 秒あたりや呼び出し元ごとの制限はないので、必要ならリバースプロキシで設定してください。60 列の数値を 1 万行送る通常のリクエストは、モデルを待つ間に約 40 MiB を使います。ただし、すべてのインスタンスのすべてのキーを読むため、大きくなるように作ったボディ (小さなリストやオブジェクトを大量に含むもの) は約 200 MiB になり、16 件で約 3.5 GB になります。コンテナのメモリが少ないときは、この数を小さくしてください。
+
+#### 警告 {#warnings}
+
+学習した行と様子が違う予測行には、`warnings` も付きます。ほかの行にこのキーはありません。各項目は入力列と問題の種類を示し、値は含みません。
+
+```json
+{"label":"setosa","index":0,"class_probabilities":[0.97,0.02,0.01],
+ "warnings":[{"column":"sepal length (cm)","problem":"outside_range"}]}
+```
+
+| `problem` | 意味 |
+|---|---|
+| `unseen_value` | 値が繰り返し現れる列で、学習した行になかった文字列の値 (名前や自由記述の列は調べません)。 |
+| `outside_range` | 学習データの最小値より小さい、または最大値より大きい数値。モデルは外挿になります。 |
+
+警告があっても、その行は予測します。時間順で検証したモデルの時刻の列、それと一緒に動く列、整数で書かれた日付は、範囲を調べません。
 
 #### 寄与
 
 リクエストに `"contributions": true` を加えると、予測した各行について、各入力列がモデルの平均予測 (`bias`) からどれだけ予測を動かしたかが得られます。
 
 ```sh
-curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -d '{"instances":[
+curl -s -X POST localhost:8081/invocations -H "Authorization: Bearer $FIONE_SERVING_API_KEY" \
+  -H 'Content-Type: application/json' -d '{"instances":[
   {"sepal length (cm)":5.1,"sepal width (cm)":3.5,"petal length (cm)":1.4,"petal width (cm)":0.2},
   {"sepal length (cm)":6.3,"sepal width (cm)":3.3,"petal length (cm)":6.0}],
   "contributions":true}'
@@ -171,8 +206,10 @@ Fione Serving はその署名を確認できません (秘密鍵を持たない�
 |---|---|---|
 | `FIONE_MODEL_DIR` | `/model` | モデルのディレクトリ。 |
 | `FIONE_IMAGE_TAG` | イメージのタグ | モデルのタグと同じである必要があります (ビルド時に設定)。 |
+| `FIONE_SERVING_API_KEY` | 未設定 | リクエストが送る必要のある [API キー](#api-key)。未設定か空なら不要です。 |
 | `FIONE_SERVING_MAX_BODY` | `10485760` | リクエストボディの最大サイズ (バイト)。 |
 | `FIONE_SERVING_MAX_INSTANCES` | `10000` | 1 リクエストのインスタンスの最大数。 |
+| `FIONE_SERVING_MAX_REQUESTS` | `16` | `/invocations` のリクエストを同時に実行または待たせられる数。超えると 503。 |
 | `FIONE_SERVING_MAX_CONTRIBUTION_INSTANCES` | `100` | `"contributions": true` を付けた 1 リクエストのインスタンスの最大数。 |
 | `FIONE_SERVING_MAX_CONTRIBUTION_REQUESTS` | `2` | 寄与を求めるリクエストを同時に実行できる数。超えると 503。 |
 | `PORT` | `8080` | コンテナ内のポート。 |

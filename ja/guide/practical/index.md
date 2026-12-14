@@ -104,7 +104,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 `GET /model` は入力する列(`names`。最後が予測する列)とクラスを返します。完全な応答にある `instance` は、リクエストする行のひな形です。`POST /invocations` は行ごとに 1 つの予測を順に返します。分類では `label`、その `index`、`class_probabilities`、回帰では `value` です。サーバーを止めるには Ctrl+C を押します。
 
-この API に認証はなく、`-p 8081:8080` ではこのマシンのすべてのネットワークインターフェースに公開されます。このマシンだけで使うなら `-p 127.0.0.1:8081:8080` にしてください。すべてのエンドポイント、エラーの応答、列ごとの寄与、上限については [Fione Serving](/ja/docs/serving) をご覧ください。
+この API は `FIONE_SERVING_API_KEY` を設定しない限りキーを求めません([API キー](/ja/docs/serving#api-key)を参照)。`-p 8081:8080` ではこのマシンのすべてのネットワークインターフェースに公開されます。このマシンだけで使うなら `-p 127.0.0.1:8081:8080` にしてください。すべてのエンドポイント、エラーの応答、列ごとの寄与、上限については [Fione Serving](/ja/docs/serving) をご覧ください。
 
 ## データとライセンス
 

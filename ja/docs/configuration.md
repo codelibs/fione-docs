@@ -127,6 +127,7 @@ Compose では、`docker/.env` に JSON を 1 行で書き、シングルクォ�
 | `FIONE_PUBLIC_URL` | いいえ | ブラウザから見た Fione のオリジン。Fione に渡されます (上記参照)。 |
 | `FIONE_DATABASE_CONNECTIONS` | いいえ | Fione に渡されます ([データベース接続](#database-connections)を参照)。 |
 | `FIONE_SERVING_PORT` | いいえ | オプションの `fione-serving` サービスのホスト側ポート (既定は `8081`、127.0.0.1 上)。 |
+| `FIONE_SERVING_API_KEY` | いいえ | オプションの `fione-serving` サービスの [API キー](/ja/docs/serving#api-key) (既定はなし。リクエストにキーは要りません)。 |
 | `FIONE_MODEL_DIR` | いいえ | `fione-serving` サービスがマウントするモデルのディレクトリ (既定はリポジトリの `docker/model`)。 |
 | `FIONE_LLM_BASE_URL` | いいえ | Fione に渡されます (上記参照)。空ならプロバイダーの既定値で、`ollama` ではホスト上の Ollama、`http://host.docker.internal:11434/v1` です。`ollama` プロファイルを使うときは `http://ollama:11434/v1` に設定します。 |
 | `FIONE_LLM_PROVIDER` | いいえ | Fione に渡されます (既定は `none` でアシスタントはオフ。`ollama`、または下のキーと一緒に `claude`)。 |
@@ -147,13 +148,15 @@ Compose では、`docker/.env` に JSON を 1 行で書き、シングルクォ�
 |---|---|---|
 | `FIONE_MODEL_DIR` | `/model` | モデルのディレクトリ (`manifest.json` と `model.joblib`)。 |
 | `FIONE_IMAGE_TAG` | イメージのタグ | モデルに記録されたタグと同じである必要があります。 |
+| `FIONE_SERVING_API_KEY` | 未設定 | `/invocations` と `/model` が `Authorization: Bearer <key>` で要求するキー。未設定か空なら不要です。[API キー](/ja/docs/serving#api-key)を参照。 |
 | `FIONE_SERVING_MAX_BODY` | `10485760` (10 MiB) | `/invocations` のリクエストボディの最大サイズ (バイト)。 |
 | `FIONE_SERVING_MAX_INSTANCES` | `10000` | 1 リクエストのインスタンスの最大数。 |
+| `FIONE_SERVING_MAX_REQUESTS` | `16` | `/invocations` のリクエストを同時に実行またはモデル待ちにできる数。超えたリクエストはすぐに 503 になります。 |
 | `FIONE_SERVING_MAX_CONTRIBUTION_INSTANCES` | `100` | 寄与を求める (`"contributions": true`) 1 リクエストのインスタンスの最大数。寄与の計算中は通常の予測が待たされるため、小さくすると待ち時間が短くなります。 |
 | `FIONE_SERVING_MAX_CONTRIBUTION_REQUESTS` | `2` | 寄与を求めるリクエストを同時に実行できる数。超えたリクエストはすぐに 503 になります。 |
 | `PORT` | `8080` | コンテナ内のポート。 |
 
-`FIONE_SERVING_*` の値は 1 以上の整数でなければならず、そうでないとコンテナは 1 行のメッセージを出力して終了ステータス 1 で終了します。
+`FIONE_SERVING_MAX_*` の値は 1 以上の整数、`FIONE_SERVING_API_KEY` は前後に空白のない表示可能な ASCII 文字でなければならず、そうでないとコンテナは 1 行のメッセージを出力して終了ステータス 1 で終了します。
 
 ## fione-sdk の変数
 

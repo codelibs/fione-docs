@@ -99,13 +99,13 @@ docker compose -f docker/compose.yaml --env-file docker/.env --profile serving b
 
 ```sh
 unzip fione-serving-*.zip
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
 ```
 
 別のターミナルで、モデルの入力する列を指定して 1 行を送ります。
 
 ```sh
-curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -d '{"instances":[{"sepal length (cm)":5.1,"sepal width (cm)":3.5,"petal length (cm)":1.4,"petal width (cm)":0.2}]}'
+curl -s -X POST localhost:8081/invocations -H "Authorization: Bearer $FIONE_SERVING_API_KEY" -H 'Content-Type: application/json' -d '{"instances":[{"sepal length (cm)":5.1,"sepal width (cm)":3.5,"petal length (cm)":1.4,"petal width (cm)":0.2}]}'
 ```
 
 応答は次のようになります。確率の値はモデルによって異なります。
@@ -114,7 +114,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 {"predictions":[{"label":"setosa","index":0,"class_probabilities":[0.9934803442259019,0.003455065889847104,0.0030645898842508773]}]}
 ```
 
-止めるには Ctrl+C を押します。この予測 API に認証はなく、`-p 8081:8080` ではこのマシンのすべてのネットワークインターフェースに公開されます。このマシンだけで使うなら、`-p 127.0.0.1:8081:8080` にしてください。カードに表示されるコマンドは、モデルを学習したイメージのタグを使っています。`dev` 以外のタグで Fione をビルドした場合は、そのコマンドを使ってください。API の詳細は [Fione Serving](/ja/docs/serving) をご覧ください。
+止めるには Ctrl+C を押します。この予測 API は、`docker run` の前に `export FIONE_SERVING_API_KEY` しない限りキーを求めません([API キー](/ja/docs/serving#api-key)を参照)。`-p 8081:8080` ではこのマシンのすべてのネットワークインターフェースに公開されます。このマシンだけで使うなら、`-p 127.0.0.1:8081:8080` にしてください。カードに表示されるコマンドは、モデルを学習したイメージのタグを使っています。`dev` 以外のタグで Fione をビルドした場合は、そのコマンドを使ってください。API の詳細は [Fione Serving](/ja/docs/serving) をご覧ください。
 
 ## ウィザードのその先へ
 

@@ -125,7 +125,7 @@ While the tools that change things are on, the client also gets the tools below,
 | `list_modules` | Lists the Python modules with their kind and parameters. |
 | `get_job`, `wait_for_job`, `list_jobs` | Show a job's status and, once finished, its result (`model_id` of a training, `dataset_id` of a batch prediction); `list_jobs` returns the newest 50 jobs, optionally of one `project_id` and one `status` (`queued`, `running`, `done`, `failed`, `cancelled`). |
 | `cancel_job` | Cancels a queued or running job. |
-| `predict` | Predicts 1 to 1000 rows now, given as objects. A predicted number can come with its [range](/guide/automl#prediction-range), `predict_lower` to `predict_upper`. |
+| `predict` | Predicts 1 to 1000 rows now, given as objects. A predicted number can come with its [range](/guide/automl#prediction-range), `predict_lower` to `predict_upper`. A row unlike the training rows also has `warnings`, a list of `{"column", "problem"}`: `unseen_value` or `outside_range` (see [Warnings](/docs/serving#warnings)). |
 | `search_inputs` | Searches for inputs that make a model's prediction high, low or close to a value (see [Searching inputs](#search-inputs)). |
 | `get_predictions` | Reads the predictions of a finished batch prediction, in pages (100 rows by default, at most 1000). |
 
@@ -164,7 +164,7 @@ The URL takes the files for 15 minutes and once (a request that starts no traini
 
 ## Proposals
 
-The result of `propose_join` has the keys `proposal` (`true`), `kind` (`join`), `config` (the parameters of the Join module), `warnings` and `rationale`. `propose_first_join` takes the project and `target`, the column to predict, and has the same keys and `dataset_id`, the base dataset it chose; it is the join that the **Propose a join** button proposes (see [Join datasets](/guide/automl#join-datasets)).
+The result of `propose_join` has the keys `proposal` (`true`), `kind` (`join`), `config` (the parameters of the Join module), `warnings` and `rationale`. Given `time` and `other_time` (with `summarize`, and optionally `span`), `config` has them too, and each row is then summarized from the other dataset's earlier rows only (see [Joining](/guide/python-modules#joining)). `propose_first_join` takes the project and `target`, the column to predict, and has the same keys and `dataset_id`, the base dataset it chose; it is the join that the **Propose a join** button proposes (see [Join datasets](/guide/automl#join-datasets)).
 
 `propose_training_config` takes `dataset_id` and `target`, and optionally `notes`, `max_runtime_secs`, `decision` (`argmax`, `balanced`, `tuned` or `cost`), `cost_miss` and `cost_false_alarm` (with `cost`; see [Choosing the predicted class](/guide/automl#choosing-the-predicted-class)), `target_transform`, `base_column` (**Learn the difference from**), `sort_metric`, `group_column` (**Keep related rows together by**), `event_column` and `time_column` (**Order of the rows in time**). Its result has the keys `proposal` (`true`), `config`, `ignored_suggestions`, `warnings` and `rationale`. Each warning is an object `{code, message, params}`: `message` is an English sentence, and `code` with `params` name the warning in a form any language can be built from. Each entry of `ignored_suggestions` is `{column, reason, code}`, with `reason` in English too.
 
