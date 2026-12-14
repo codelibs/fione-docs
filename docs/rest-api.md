@@ -211,7 +211,7 @@ All paths are relative to `/api/v1`. The last column says who may call the endpo
 | `GET /projects/{project_id}/datasets` | The project's datasets. | Read |
 | `POST /projects/{project_id}/datasets` | Uploads a CSV, JSON, Excel (`.xlsx`) or Parquet file, as it is or compressed with gzip, or a [ZIP of documents or images](/guide/zip-uploads), as multipart `name`, `type` and `file`. For a ZIP, `skipped` counts the files not read by reason. A ZIP of images answers `202` with a `job_id`; the finished job's result has the `dataset_id`. | Write |
 | `GET /projects/{project_id}/database-connections` | The names of the [database connections](/guide/database-import) the project may use. | Write |
-| `GET /projects/{project_id}/datasets/{dataset_id}` | One dataset with its column `schema`. | Read |
+| `GET /projects/{project_id}/datasets/{dataset_id}` | One dataset with its column `schema`, its fingerprint `digest` and what made it, `source` (see [Where data came from](/guide/automl#lineage)). | Read |
 | `DELETE /projects/{project_id}/datasets/{dataset_id}` | Deletes the dataset. | Write |
 | `GET /projects/{project_id}/datasets/{dataset_id}/download` | The dataset as UTF-8 CSV. | Read |
 | `GET /projects/{project_id}/datasets/{dataset_id}/preview?rows=50` | The first rows (at most 200) as `{"columns": [...], "rows": [[...]]}`. | Read |
