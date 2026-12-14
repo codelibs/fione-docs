@@ -40,6 +40,7 @@ What Fione does not do, or does with a catch, grouped by topic. Read the section
 
 ## Jobs and data {#jobs-and-data}
 
+- **The upload limit also bounds the table an upload becomes.** The empty cells that fill out a short CSV or Excel row count toward it, so a very wide table with mostly short rows can be refused although its file is far smaller than the limit.
 - **Cancelling a running job can take up to 10 seconds.** The worker gets that long to stop before it is killed, and the cancel request waits for it.
 - **Jobs that belong to no project are not listed** by `GET /api/v1/jobs`; administrators can still read them by id.
 - **Explanation jobs are listed with the other jobs**, but the project overview's recent jobs leave them out.
