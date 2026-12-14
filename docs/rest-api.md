@@ -157,7 +157,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 }
 ```
 
-Each row's `bias` and `contributions` add up to its `prediction`. Instead of `instances` you can give a `dataset_id` with `offset` and `limit`. Rows with long texts allow fewer: a request with more of them than it takes answers `422`.
+Each row's `bias` and `contributions` add up to its `prediction`. Instead of `instances` you can give a `dataset_id` with `offset` and `limit`. Rows with long texts allow fewer: a request with more of them than it takes answers `422`, and a row whose texts are very long is refused even on its own.
 
 ## Endpoints
 
@@ -269,8 +269,8 @@ A job has `id`, `kind` (`automl`, `batch_predict`, `explain`, `module`, `export_
 |---|---|---|
 | `GET /models/{model_id}/diagnostics` | Confusion matrix, per-class metrics, curves or residuals from cross-validation. | Read |
 | `GET /models/{model_id}/explanations` | The stored explanation: importance and partial dependence curves, with its `status`. | Read |
-| `POST /models/{model_id}/contributions` | Each row's contributions: up to 100 `instances`, or `dataset_id` with `offset` and `limit`; optional `class_index`. Rows with long texts allow fewer (`422`). | Read |
-| `POST /models/{model_id}/partial-dependence` | How the average output changes with `column`; optional `dataset_id`, `grid`, `rows`, `ice`, `class_index`. | Read |
+| `POST /models/{model_id}/contributions` | Each row's contributions: up to 100 `instances`, or `dataset_id` with `offset` and `limit`; optional `class_index`. Rows with long texts allow fewer, and very long texts are refused (`422`). | Read |
+| `POST /models/{model_id}/partial-dependence` | How the average output changes with `column`; optional `dataset_id`, `grid`, `rows`, `ice`, `class_index`. Rows whose texts are very long are refused (`422`). | Read |
 | `POST /models/{model_id}/input-search` | Searches for inputs that make the prediction high, low or close to a value (see [below](#input-search)). | Read |
 
 ### Searching inputs {#input-search}

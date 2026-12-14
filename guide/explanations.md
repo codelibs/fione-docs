@@ -61,7 +61,7 @@ The tab says when and from how many rows of which dataset the explanation was co
 Choose a column under **How the prediction changes with one input** and press **Show**. The thick line is the average prediction when the column is set to each value in every row, with the other columns unchanged; each faint line is one row (single-row lines are kept for one class only, at most 50 rows). A steep line means the column strongly moves the prediction; a flat one, that it hardly matters; a bend, a non-linear effect.
 
 - Numbers use up to 20 points from the 2nd to the 98th percentile of the column, so rare extremes are left out. A category uses its most frequent levels (up to 19) and a point for missing values. Times are in UTC. Levels the model never saw in training can appear; the model treats them as unknown.
-- Columns whose curve is already stored are marked **(ready)**. For any other column of the model, the curve is computed on the spot from at most 300 rows (fewer for wide models or long texts), so its points can differ slightly from stored curves.
+- Columns whose curve is already stored are marked **(ready)**. For any other column of the model, the curve is computed on the spot from at most 300 rows (fewer for wide models or long texts), so its points can differ slightly from stored curves. Where the texts are very long, no curve is computed on the spot; stored curves, which the explanation job computes from such rows too, are still shown.
 - For more than two classes, choose the class under **Show the chance of**; for two classes the curve is the probability of the second class, and for regression the predicted value.
 
 ## Each prediction's contributions {#contributions}
@@ -80,7 +80,7 @@ For a model with [calibrated probabilities](/guide/automl#calibrated-probabiliti
 
 ### In the prediction results
 
-When you open the result of a prediction, a card, **Why these predictions**, explains the first 5 rows (fewer when they hold long texts): for each row, the columns that moved the prediction most (top 5), with the column's value in that row and its effect in percentage points (or in the target's units), then **Other columns** together. It starts from the **Average prediction**. For a model that takes a while to explain, press **Show why** to compute the reasons when you ask. A model with very many columns and classes is not explained there.
+When you open the result of a prediction, a card, **Why these predictions**, explains the first 5 rows (fewer when they hold long texts): for each row, the columns that moved the prediction most (top 5), with the column's value in that row and its effect in percentage points (or in the target's units), then **Other columns** together. It starts from the **Average prediction**. For a model that takes a while to explain, press **Show why** to compute the reasons when you ask. A model with very many columns and classes is not explained there, and there are no reasons when even the first row's texts are very long.
 
 ### In batch predictions
 
@@ -105,7 +105,7 @@ Give either up to 100 `instances` (objects keyed by column, like Fione Serving) 
 - `GET /api/v1/models/{id}/diagnostics`: the diagnostics.
 - `POST /api/v1/projects/{id}/jobs/explain`: queue the explanation job (write access).
 
-Read access to the project is enough for the contributions endpoint and the first three endpoints listed here; queuing the explanation job needs write access. Contributions and partial dependence are computed on request, one at a time for the whole server; a request that has to wait too long answers `503` (busy) with a `Retry-After` header. A model whose file is over 512 MiB, or an import that was not signed by this installation, is refused there (`409`) and can be explained only by the explanation job.
+Read access to the project is enough for the contributions endpoint and the first three endpoints listed here; queuing the explanation job needs write access. Contributions and partial dependence are computed on request, one at a time for the whole server; a request that has to wait too long answers `503` (busy) with a `Retry-After` header. A model whose file is over 512 MiB, or an import that was not signed by this installation, is refused there (`409`) and can be explained only by the explanation job. Contributions and partial dependence also refuse rows whose texts are very long (`422`); the explanation job still reads them for the stored importance and curves.
 
 ### In Fione Serving
 

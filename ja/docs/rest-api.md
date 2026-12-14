@@ -157,7 +157,7 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 }
 ```
 
-各行の `bias` と `contributions` を合計すると `prediction` になります。`instances` の代わりに、`dataset_id` と `offset`、`limit` を指定することもできます。テキストが長い行は、指定できる行数が少なくなります。受け付ける数より多く指定すると `422` を返します。
+各行の `bias` と `contributions` を合計すると `prediction` になります。`instances` の代わりに、`dataset_id` と `offset`、`limit` を指定することもできます。テキストが長い行は、指定できる行数が少なくなります。受け付ける数より多く指定すると `422` を返します。テキストが非常に長い行は、1 行だけでも受け付けません。
 
 ## エンドポイント
 
@@ -269,8 +269,8 @@ curl -X POST http://localhost:8080/api/v1/models/1/contributions \
 |---|---|---|
 | `GET /models/{model_id}/diagnostics` | 交差検証による混同行列、クラスごとの指標、曲線、残差。 | 読み取り |
 | `GET /models/{model_id}/explanations` | 保存済みの説明（重要度と部分依存曲線）と、その `status`。 | 読み取り |
-| `POST /models/{model_id}/contributions` | 各行の寄与度。最大 100 件の `instances`、または `dataset_id` と `offset`、`limit`。任意で `class_index`。テキストが長い行は指定できる行数が少なくなります（`422`）。 | 読み取り |
-| `POST /models/{model_id}/partial-dependence` | `column` を変えたときの平均出力の変化。任意で `dataset_id`、`grid`、`rows`、`ice`、`class_index`。 | 読み取り |
+| `POST /models/{model_id}/contributions` | 各行の寄与度。最大 100 件の `instances`、または `dataset_id` と `offset`、`limit`。任意で `class_index`。テキストが長い行は指定できる行数が少なくなり、非常に長いテキストは受け付けません（`422`）。 | 読み取り |
+| `POST /models/{model_id}/partial-dependence` | `column` を変えたときの平均出力の変化。任意で `dataset_id`、`grid`、`rows`、`ice`、`class_index`。テキストが非常に長い行は受け付けません（`422`）。 | 読み取り |
 | `POST /models/{model_id}/input-search` | 予測が高くなる、低くなる、ある値に近づく入力を探します（[後述](#input-search)）。 | 読み取り |
 
 ### 入力を探す {#input-search}

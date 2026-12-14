@@ -198,7 +198,7 @@ An empty `200` response while the server runs. The image's Docker health check u
 
 A model is `model.joblib` (a joblib pickle of Fione's model classes) plus `manifest.json` (the image tag, the Fione version, the task, the target and the SHA-256 of each file). Inside Fione the manifest is also signed with the install's secret key, and Fione only loads models whose signature verifies.
 
-Fione Serving cannot check that signature (it has no secret). It checks that the image tag matches and that every file matches its recorded SHA-256, then unpickles the model. **Loading a pickle runs code**: only serve bundles you downloaded from your own Fione. The same applies to model imports in Fione, which only administrators can do: importing a file that was not signed by this install needs the explicit *trust* option, which means "I vouch for this file"; the model is then shown as of unverified origin.
+Fione Serving cannot check that signature (it has no secret). It checks that the image tag matches and that every file matches its recorded SHA-256, then unpickles the model. **Loading a pickle runs code**: only serve bundles you downloaded from your own Fione. The same applies to model imports in Fione, which only administrators can do: importing a file that was not signed by this install needs the explicit *trust* option, which means "I vouch for this file"; the model is then shown as of unverified origin. Its export, serving bundle and MLflow export carry the **Imported, unverified** mark.
 
 ## Settings of the serving image
 
