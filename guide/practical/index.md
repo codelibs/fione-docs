@@ -104,7 +104,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 `GET /model` lists the input columns (`names`, the column to predict last) and the classes; `instance` in its full answer is a template row. `POST /invocations` returns one prediction per row, in order: for classification the `label`, its `index` and the `class_probabilities`, for regression a `value`. Press Ctrl+C to stop the server.
 
-The API has no authentication, and `-p 8081:8080` opens it on every network interface of this machine; use `-p 127.0.0.1:8081:8080` to keep it on this machine. For every endpoint, the error answers, per-column contributions and the limits, see [Fione Serving](/docs/serving).
+The API asks for no key unless you set `FIONE_SERVING_API_KEY` (see [API key](/docs/serving#api-key)), and `-p 8081:8080` opens it on every network interface of this machine; use `-p 127.0.0.1:8081:8080` to keep it on this machine. For every endpoint, the error answers, per-column contributions and the limits, see [Fione Serving](/docs/serving).
 
 ## The data and its licences
 

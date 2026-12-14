@@ -31,17 +31,17 @@ The image carries the same machine-learning libraries as Fione. Its default name
 On the model's **Prediction summary** page, the **Serve it from your own system** card offers **Download the serving bundle** and shows the command to run. For a model trained by an image tagged `dev` it reads:
 
 ```sh
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
 ```
 
 Run it where you unpacked the bundle: the zip holds a `model/` directory with `manifest.json` and `model.joblib`.
 
 ```sh
 unzip fione-serving-*.zip
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
 ```
 
-The API listens on port 8080 in the container (`-p 8081:8080` publishes it on 8081, on every network interface of the host). **The API has no authentication** and no rate limit: every prediction request within the size limits below is accepted, and the requests are computed one at a time (only requests for [contributions](#contributions) are refused beyond a number at once). To keep it on this machine, publish it as `-p 127.0.0.1:8081:8080`, and put a reverse proxy with authentication in front of it to serve others. The process runs as a non-root user and only reads `/model`.
+The API listens on port 8080 in the container (`-p 8081:8080` publishes it on 8081, on every network interface of the host). **Without an [API key](#api-key) anyone who can reach the port can predict.** To keep the API on this machine, publish it as `-p 127.0.0.1:8081:8080`. The process runs as a non-root user and only reads `/model`.
 
 If the model cannot be served, the container prints one line and exits with status 1, for example:
 
@@ -62,6 +62,19 @@ FIONE_MODEL_DIR=$PWD/model docker compose -f docker/compose.yaml --env-file dock
 
 It publishes the API on `127.0.0.1:8081` (change the port with `FIONE_SERVING_PORT`) and runs on a Compose network of its own, so a served model cannot reach Fione's storage.
 
+## API key {#api-key}
+
+Set `FIONE_SERVING_API_KEY` to require a key. Use a long random value of printable ASCII:
+
+```sh
+export FIONE_SERVING_API_KEY="$(openssl rand -hex 32)"
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:dev
+```
+
+`-e FIONE_SERVING_API_KEY` passes the variable of your shell to the container, so `export` it; if it is not set, the API asks for no key. With Compose, set it in the shell or in `docker/.env`.
+
+`POST /invocations` and `GET /model` then answer only requests with the header `Authorization: Bearer <key>`; others get status 401. `GET /ping` and `GET /` need no key, so health checks keep working. The key is one shared secret: change it by restarting the container with another. The server speaks plain HTTP, so to serve other machines put a reverse proxy with TLS in front of it.
+
 ## API
 
 Responses are JSON. Request bodies need no particular `Content-Type`.
@@ -71,7 +84,8 @@ Responses are JSON. Request bodies need no particular `Content-Type`.
 Predicts each instance. The request is `{"instances": [...]}`, one object per row with a value for every input column; extra keys are ignored.
 
 ```sh
-curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -d '{"instances":[
+curl -s -X POST localhost:8081/invocations -H "Authorization: Bearer $FIONE_SERVING_API_KEY" \
+  -H 'Content-Type: application/json' -d '{"instances":[
   {"sepal length (cm)":5.1,"sepal width (cm)":3.5,"petal length (cm)":1.4,"petal width (cm)":0.2},
   {"sepal length (cm)":6.3,"sepal width (cm)":3.3,"petal length (cm)":6.0}]}'
 ```
@@ -93,18 +107,39 @@ Errors that refuse the whole request answer `{"error": "..."}`:
 | Status | When |
 |---|---|
 | 400 | The body is not JSON (or holds `NaN` / `Infinity`), is not an object, has no `instances` list, or has a `contributions` value that is not `true`, `false` or `null`. |
+| 401 | An API key is set and the request does not send it. |
+| 408 | The body did not fully arrive within 30 seconds. |
 | 413 | The body is larger than `FIONE_SERVING_MAX_BODY` (10 MiB), has more than `FIONE_SERVING_MAX_INSTANCES` (10,000) instances, or asks for contributions for more than `FIONE_SERVING_MAX_CONTRIBUTION_INSTANCES` (100). |
 | 422 | Contributions were asked for a model with so many classes and columns that fewer instances (or none) are allowed. |
-| 503 | Too many requests for contributions are running; the response has `Retry-After: 1`. |
+| 503 | 16 requests (`FIONE_SERVING_MAX_REQUESTS`) are already running or waiting, or too many requests for contributions are running; the response has `Retry-After: 1`. |
 
-The limits can be changed (see [Settings of the serving image](#settings-of-the-serving-image)).
+The limits, except the 30 seconds, can be changed (see [Settings of the serving image](#settings-of-the-serving-image)).
+
+A request counts toward `FIONE_SERVING_MAX_REQUESTS` from before its body is read until it is answered; `/ping` and `/model` do not count. There is no limit on requests per second or per caller: set those on a reverse proxy. A plain request of 10,000 rows of 60 numbers takes about 40 MiB while it waits for the model, but every key of every instance is read, so a body built to be large (many small lists or objects) can take about 200 MiB, and 16 of them about 3.5 GB. Lower the number if the container has less memory.
+
+#### Warnings {#warnings}
+
+A predicted row that is unlike the training rows also has `warnings`; other rows do not have the key. Each entry names the input column and the problem, never a value:
+
+```json
+{"label":"setosa","index":0,"class_probabilities":[0.97,0.02,0.01],
+ "warnings":[{"column":"sepal length (cm)","problem":"outside_range"}]}
+```
+
+| `problem` | Meaning |
+|---|---|
+| `unseen_value` | A text value the training rows never held, in a column whose values repeat (names and free text are not checked). |
+| `outside_range` | A number below the least or above the greatest training value: the model extrapolates there. |
+
+The row is predicted all the same. The time column of a model validated by time, the columns that move with it and dates written as whole numbers are not checked against the range.
 
 #### Contributions
 
 Add `"contributions": true` to the request to get, for each predicted row, how much each input column moved the prediction away from the model's average prediction (`bias`):
 
 ```sh
-curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -d '{"instances":[
+curl -s -X POST localhost:8081/invocations -H "Authorization: Bearer $FIONE_SERVING_API_KEY" \
+  -H 'Content-Type: application/json' -d '{"instances":[
   {"sepal length (cm)":5.1,"sepal width (cm)":3.5,"petal length (cm)":1.4,"petal width (cm)":0.2},
   {"sepal length (cm)":6.3,"sepal width (cm)":3.3,"petal length (cm)":6.0}],
   "contributions":true}'
@@ -171,8 +206,10 @@ Fione Serving cannot check that signature (it has no secret). It checks that the
 |---|---|---|
 | `FIONE_MODEL_DIR` | `/model` | The model directory. |
 | `FIONE_IMAGE_TAG` | the image's tag | Must equal the model's tag (set at build time). |
+| `FIONE_SERVING_API_KEY` | unset | The [API key](#api-key) requests must send; unset or empty, none. |
 | `FIONE_SERVING_MAX_BODY` | `10485760` | The largest request body in bytes. |
 | `FIONE_SERVING_MAX_INSTANCES` | `10000` | The most instances per request. |
+| `FIONE_SERVING_MAX_REQUESTS` | `16` | How many requests to `/invocations` may run or wait at once; more get 503. |
 | `FIONE_SERVING_MAX_CONTRIBUTION_INSTANCES` | `100` | The most instances per request with `"contributions": true`. |
 | `FIONE_SERVING_MAX_CONTRIBUTION_REQUESTS` | `2` | How many requests with contributions may run at once; more get 503. |
 | `PORT` | `8080` | The port inside the container. |

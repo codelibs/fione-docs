@@ -125,7 +125,7 @@ API トークンやサインインには[スコープ](/ja/guide/users-sharing#t
 | `list_modules` | Python モジュールを、種類とパラメーターとともに一覧します。 |
 | `get_job`、`wait_for_job`、`list_jobs` | ジョブの状態と、終了後はその結果 (学習の `model_id`、バッチ予測の `dataset_id`) を返します。`list_jobs` は新しい順に 50 件で、`project_id` と `status` (`queued`、`running`、`done`、`failed`、`cancelled`) で絞り込めます。 |
 | `cancel_job` | 待機中または実行中のジョブをキャンセルします。 |
-| `predict` | 1 行から 1000 行を、オブジェクトで受け取ってすぐに予測します。数値の予測には[幅](/ja/guide/automl#prediction-range) `predict_lower`〜`predict_upper` が付くことがあります。 |
+| `predict` | 1 行から 1000 行を、オブジェクトで受け取ってすぐに予測します。数値の予測には[幅](/ja/guide/automl#prediction-range) `predict_lower`〜`predict_upper` が付くことがあります。 学習した行と様子が違う行には `warnings` (`{"column", "problem"}` のリスト) も付きます。`problem` は `unseen_value` か `outside_range` です ([警告](/ja/docs/serving#warnings)を参照)。 |
 | `search_inputs` | モデルの予測が高くなる、低くなる、ある値に近づく入力を探します ([入力を探す](#search-inputs)を参照)。 |
 | `get_predictions` | 終わったバッチ予測の結果を、ページ単位で読みます (既定 100 行、最大 1000 行)。 |
 
@@ -164,7 +164,7 @@ URL は 15 分間、1 回だけファイルを受け付けます (学習が始�
 
 ## 提案 {#proposals}
 
-`propose_join` の結果は、キー `proposal` (`true`)、`kind` (`join`)、`config` (Join モジュールのパラメーター)、`warnings`、`rationale` を持ちます。`propose_first_join` はプロジェクトと、予測する列 `target` を受け取り、同じキーに加えて、選んだ土台のデータセット `dataset_id` を返します。**結合を提案**ボタンが提案するのと同じ結合です ([データセットの結合](/ja/guide/automl#join-datasets)を参照)。
+`propose_join` の結果は、キー `proposal` (`true`)、`kind` (`join`)、`config` (Join モジュールのパラメーター)、`warnings`、`rationale` を持ちます。`time` と `other_time` を指定すると (`summarize` と一緒に。`span` は任意)、`config` にも入り、各行は相手のデータセットの前の行だけから集計されます ([結合](/ja/guide/python-modules#joining)を参照)。`propose_first_join` はプロジェクトと、予測する列 `target` を受け取り、同じキーに加えて、選んだ土台のデータセット `dataset_id` を返します。**結合を提案**ボタンが提案するのと同じ結合です ([データセットの結合](/ja/guide/automl#join-datasets)を参照)。
 
 `propose_training_config` は `dataset_id` と `target`、任意で `notes`、`max_runtime_secs`、`decision` (`argmax`、`balanced`、`tuned`、`cost`)、`cost_miss` と `cost_false_alarm` (`cost` のとき。[予測クラスの決め方](/ja/guide/automl#choosing-the-predicted-class)を参照)、`target_transform`、`base_column` (**差を学習する基準の列**)、`sort_metric`、`group_column` (**同じ値の行をまとめる列**)、`event_column`、`time_column` (**行の時間順**) を受け取ります。結果は、キー `proposal` (`true`)、`config`、`ignored_suggestions`、`warnings`、`rationale` を持ちます。各警告は `{code, message, params}` のオブジェクトで、`message` は英語の文、`code` と `params` はどの言語の文でも組み立てられる形で警告を表します。`ignored_suggestions` の各要素は `{column, reason, code}` で、`reason` も英語です。
 
