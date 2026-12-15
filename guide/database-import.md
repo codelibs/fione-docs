@@ -21,7 +21,7 @@ Open the account menu and choose **Database connections**. Only administrators s
 | **Database type** | **PostgreSQL**, or **MySQL or MariaDB**. |
 | **Host**, **Port** | Where the database is. An empty port means 5432 for PostgreSQL and 3306 for MySQL and MariaDB. |
 | **Database name**, **User**, **Password** | The database and the account to connect as. |
-| **TLS mode** | `verify` (the default): encrypted, and the server's certificate and host name are checked. `require`: encrypted without that check. `off`: not encrypted. |
+| **TLS mode** | `verify` (the default): encrypted, and the server's certificate and host name are checked. `require`: encrypted without that check. `off`: not encrypted. With `require` or `off`, the password is not protected from an active man-in-the-middle, who can pose as the server and obtain it. |
 | **Query time limit (seconds)** | The most one query may take, reading its rows included: 1 to 3600, 300 by default. |
 | **Projects that may use it** | With none selected, every project can use the connection, so everyone who can create a project can use it. |
 

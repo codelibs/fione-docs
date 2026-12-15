@@ -111,6 +111,8 @@ Fixed limits that are not settings: a model import file can be up to 512 MiB, an
 | `projects` | every project | The ids of the projects that may use the connection (the id is in the project's address). |
 | `timeout_secs` | `300` | The most one query may take, reading its rows included, from 1 to 3600. |
 
+**`tls: require` does not protect the password from an active man-in-the-middle.** The server's certificate is not checked, so whoever sits between Fione and the database can pose as the server and obtain the password; the same holds for `off`. Use `verify` (with `ca_file` for a private CA) on any network you do not fully trust.
+
 With Compose, put the JSON on one line in single quotes in `docker/.env`.
 
 ## Compose variables
