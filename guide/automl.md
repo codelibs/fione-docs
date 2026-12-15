@@ -209,7 +209,7 @@ They are not tried with a `quantile`, an `event_column`, **Learn the difference 
 
 Some numbers stay near a numeric column: a price near the last price, a reading near the previous one. Set **Learn the difference from** to that column (`base_column` in the API): the models learn the column to predict minus it, and every prediction adds it back.
 
-- The column must be numeric and hold a number on every row, also on the rows to predict. It stays an input.
+- The column must be numeric and hold a number on every row, also on the rows to predict. It stays an input, so training refuses a column with one value on every row, and the column of **Order of the rows in time** where other columns carry its trend.
 - Models are ranked by RMSE (**Automatic**), MAE, MSE, the median absolute error or, with a `quantile`, the pinball loss.
 - Scores and predictions are of the target; R² in the notices, the importance of the columns and the derived features are of the difference.
 - Regression only, and not with **Logarithm (log1p)** or an `event_column`.
