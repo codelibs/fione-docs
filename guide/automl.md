@@ -118,7 +118,7 @@ A metric that does not fit the prediction type or the values of the column to pr
 - MAE on whole-number values (counts, numbers of days) rounds the predictions to the nearest whole number when that lowers the cross-validated error, with a notice. A row's explanation shows the prediction before rounding. A quantile model and one that learns the difference from a column are not rounded.
 - MAPE and RMSPE weight each row by its share of the error, with a notice.
 - Balanced log loss delivers probabilities shifted to equal class priors; **Adjust for class sizes** is then ignored.
-- Quadratic weighted kappa of rounded predictions, on whole-number values with 3 to 50 different values, fits cut points so that the predictions are whole ratings.
+- Quadratic weighted kappa of rounded predictions, on whole-number values with 3 to 50 different values, fits cut points so that the predictions are whole ratings. A training proposal (`propose_training_config`) asked for `sort_metric` `rounded_qwk` proposes a regression for a numeric target with three or more different values, even one it would otherwise read as classes.
 
 ### Models and rows
 
