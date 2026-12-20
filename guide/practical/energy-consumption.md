@@ -164,7 +164,7 @@ Predict the 1,117 readings you set aside:
 
 1. On the **Prediction summary**, press **Make predictions**.
 2. Choose `new-readings.csv` and press **Upload**. Fione says "“new-readings” (1,117 rows) has every column the model needs. Choose what to put in the result." and marks `Appliances` as **Not used by the model**. Keep it checked under **Columns in the result**, to compare each prediction with what happened.
-3. Press **Predict**. **Predictions** shows 1,117 rows × 30 columns and **Download predict_new-readings.csv**.
+3. Press **Predict**. **Predictions** shows 1,117 rows × 30 columns and **Download predict_new-readings.csv**. Above the result, Fione also says that the rows to predict can be told from the training rows, most by `T3`, `T4` and `RH_4`. The rows set aside are the end of the file, so the model's scores may not hold on them: compare the predictions with what happened.
 
 The file's quoted, space-padded values are read as numbers here too. `predict` is the predicted use of the 10 minutes. Some of the 1,117 rows in our run, by their place in the file:
 

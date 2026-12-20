@@ -148,7 +148,7 @@ Predict the 50,000 transactions you set aside:
 
 1. On the **Prediction summary**, press **Make predictions**.
 2. Choose `new-transactions.csv` and press **Upload**. Fione says that "new-transactions" (50,000 rows) has every column the model needs, and marks `Time` and `Class` as **Not used by the model**. Keep `Class` checked under **Columns in the result**, so that you can compare each prediction with what happened.
-3. Press **Predict**. **Predictions** shows 50,000 rows × 34 columns and **Download predict_new-transactions.csv**.
+3. Press **Predict**. **Predictions** shows 50,000 rows × 34 columns and **Download predict_new-transactions.csv**. Above the result, Fione also says that the rows to predict can be told from the training rows, most by `V3`, `V1` and `V25`. The rows set aside are the end of the file, so the model's scores may not hold on them: compare the predictions with what happened.
 
 `predict` is the answer, and `p_1` the probability of fraud. In our run, the model trained above said `1` for 48 of the 50,000 transactions: 46 were frauds and 2 were not. It missed 19 of the 65 frauds, so it found 71% of them on these later transactions, fewer than the 82% measured on the training rows. Sorted by `p_1`, the 54 transactions it rated most at risk hold 50 of the 65 frauds; the other 15 come further down, from the 110th place to the 11,238th.
 

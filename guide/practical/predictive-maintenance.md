@@ -146,7 +146,7 @@ Predict the 500 runs you set aside:
 
 1. On the **Prediction summary**, press **Make predictions**.
 2. Choose `new-runs.csv` and press **Upload**. Fione says that "new-runs" (500 rows) has every column the model needs, and marks `UDI`, `Product ID`, `Machine failure` and the five failure-mode columns as **Not used by the model**. Keep `Machine failure` checked under **Columns in the result**, so that you can compare each prediction with what happened.
-3. Press **Predict**. **Predictions** shows 500 rows × 17 columns and **Download predict_new-runs.csv**.
+3. Press **Predict**. **Predictions** shows 500 rows × 17 columns and **Download predict_new-runs.csv**. Above the result, Fione also says that the rows to predict can be told from the training rows, most by `Air temperature [K]`, `Process temperature [K]` and `Tool wear [min]`. The rows set aside are the end of the file, so the model's scores may not hold on them: compare the predictions with what happened.
 
 `predict` is the answer, and `p_1` the probability of a failure. Five of the 500 rows in our run, by their place in the file (row 1 is `UDI` 9501):
 

@@ -136,7 +136,7 @@ wc -l train.csv new-sales.csv
 **Learning the target** is on **Training settings**, not on the guided **Data analysis** page.
 
 1. On **Projects**, create a project (we named it `real-estate-price`) and open it.
-2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 12,776 rows, 21 columns and 7.4% empty cells, with the Japanese column names.
+2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 12,776 rows, 21 columns and 7.4% empty cells, with the Japanese column names. At this point the last column, `取引の事情等`, is the column to predict, so it also says "The column to predict is empty in 12737 rows. Training refuses it: …". You choose the column to predict in step 4 below.
 3. Choose **Detailed** under **View** in the account menu (your name, top right), then follow **Advanced settings: every training parameter** on **Data analysis**. **Training settings** opens.
 4. Under **Column to predict**, choose `取引価格（総額）`. Fione says "The values to predict are 0 or more and skewed. If your score is a relative error (such as RMSLE), set "Learning the target" to Logarithm."
 5. Under **Prediction type**, choose **Regression**.

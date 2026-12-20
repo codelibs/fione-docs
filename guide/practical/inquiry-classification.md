@@ -88,7 +88,7 @@ It prints `5171 different messages: 4671 to train on, 500 set aside`. Remove the
 ## Train the model
 
 1. On **Projects**, create a project (we named it `inquiry-classification`) and open it.
-2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 4,671 rows, 2 columns and 0% empty cells.
+2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 4,671 rows, 2 columns and 0% empty cells. At this point the last column, `text`, is the column to predict, so it also says "The column to predict has 4671 different values, too many to predict as categories. Choose regression if it holds numbers, or another column." and sets the maximum run time to 120 minutes. Choosing `label` in the next step changes both.
 3. Under **What do you want to predict?**, choose `label`. Fione sees two values in it and suggests **Classification**.
 4. Under **Which columns should the model learn from?**, `text` is checked, and Fione shows its kind as **Text**: it reads the column as running text, not as a list of categories. Leave it checked.
 5. Keep **Classification** under **Prediction type**.

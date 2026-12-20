@@ -167,7 +167,7 @@ Predict the 742 hours of December 2012 you set aside:
 
 1. On the **Prediction summary**, press **Make predictions**.
 2. Choose `new-hours.csv` and press **Upload**. Fione says that "new-hours" (742 rows) has every column the model needs, and marks `instant`, `casual`, `registered` and `cnt` as **Not used by the model**. Keep `cnt` checked under **Columns in the result**, so that you can compare each prediction with what happened.
-3. Press **Predict**. **Predictions** shows 742 rows × 18 columns and **Download predict_new-hours.csv**.
+3. Press **Predict**. **Predictions** shows 742 rows × 18 columns and **Download predict_new-hours.csv**. Above the result, Fione also says that the rows to predict can be told from the training rows, most by `mnth`, `hum` and `weekday`. The rows set aside are the end of the file, so the model's scores may not hold on them: compare the predictions with what happened.
 
 `predict` is the predicted number of rentals in the hour. Some of the 742 rows in our run, by their place in the file (row 1 is midnight on 1 December):
 
