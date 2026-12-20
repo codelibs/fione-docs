@@ -180,7 +180,7 @@ Under **Serve it from your own system**, press **Download the serving bundle**. 
 ```sh
 unzip fione-serving-y-model-2026-11-28-08-00-14.zip -d fione-serving-y-model-2026-11-28-08-00-14
 cd fione-serving-y-model-2026-11-28-08-00-14
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 In another terminal, ask which columns the model expects:
@@ -207,7 +207,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 `class_probabilities` follow the classes of `y` in `domains`, `no` then `yes`, so the second number is the probability of yes: 0.76 and 0.05, the same as `p_yes` for these rows under **Make predictions**. A bank's system would send each client's figures, keep its own client number next to the answer, and sort its call list by that number.
 
-Send `default`, `housing` and `loan` as the strings `"yes"` and `"no"`, as in the CSV. In our run, sending them as JSON `false` instead of `"no"` gave no error but different probabilities (0.75 and 0.04). Adding `duration` and `y` to a row, or sending the numbers as strings such as `"68"`, gave the same probabilities.
+Send `default`, `housing` and `loan` as the strings `"yes"` and `"no"`, as in the CSV. In our run, sending them as JSON `false` instead of `"no"` gave no error but different probabilities (0.75 and 0.04), with `unseen_value` entries in `warnings`. Adding `duration` and `y` to a row, or sending the numbers as strings such as `"68"`, gave the same probabilities.
 
 ## From an AI tool
 

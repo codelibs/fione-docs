@@ -95,10 +95,10 @@ As for the bike rentals, **Order of the rows in time** is on **Training settings
 1. On **Projects**, create a project (we named it `energy-consumption`) and open it.
 2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 18,618 rows, 29 columns and 0% empty cells.
 3. Choose **Detailed** under **View** in the account menu (your name, top right), then follow **Advanced settings: every training parameter** on **Data analysis**. **Training settings** opens.
-4. Under **Column to predict**, choose `Appliances`. Fione says "The values to predict are 0 or more and skewed. If your score is a relative error (such as RMSLE), set "Learning the target" to Logarithm."
+4. Under **Column to predict**, choose `Appliances`. Fione says "The data has 18,618 rows and 29 columns, so the maximum run time is set to 10 minutes to leave time to try enough models. Shorten it below if you need an answer sooner." and "The values to predict are 0 or more and skewed. If your score is a relative error (such as RMSLE), set "Learning the target" to Logarithm."
 5. Under **Prediction type**, choose **Regression**.
 6. Under **Which columns should the model learn from?**, Fione has checked all 28 other columns and flagged none. It reads `date` as **Date**, `lights` as **Category** and the others as **Number**; in the file, `lights` holds only 8 different values, `0` to `70` in steps of 10. Leave them all checked, `rv1` and `rv2` included.
-7. Under **Maximum run time (minutes)**, enter `10`. Fione starts at 3, its recommendation for this size of data.
+7. Keep `10` under **Maximum run time (minutes)**, Fione's recommendation for this size of data.
 8. Under **Order of the rows in time**, choose `date`.
 9. Keep **Learning the target** at **As it is**: we judge the model by its error in Wh.
 10. Press **Start training**.
@@ -164,7 +164,7 @@ Predict the 1,117 readings you set aside:
 
 1. On the **Prediction summary**, press **Make predictions**.
 2. Choose `new-readings.csv` and press **Upload**. Fione says "“new-readings” (1,117 rows) has every column the model needs. Choose what to put in the result." and marks `Appliances` as **Not used by the model**. Keep it checked under **Columns in the result**, to compare each prediction with what happened.
-3. Press **Predict**. **Predictions** shows 1,117 rows × 30 columns and **Download predict_new-readings.csv**.
+3. Press **Predict**. **Predictions** shows 1,117 rows × 30 columns and **Download predict_new-readings.csv**. Above the result, Fione also says that the rows to predict can be told from the training rows, most by `T3`, `T4` and `RH_4`. The rows set aside are the end of the file, so the model's scores may not hold on them: compare the predictions with what happened.
 
 The file's quoted, space-padded values are read as numbers here too. `predict` is the predicted use of the 10 minutes. Some of the 1,117 rows in our run, by their place in the file:
 
@@ -187,7 +187,7 @@ Under **Serve it from your own system**, press **Download the serving bundle**. 
 ```sh
 unzip fione-serving-Appliances-model-2026-11-28-11-04-24.zip -d fione-serving-Appliances-model-2026-11-28-11-04-24
 cd fione-serving-Appliances-model-2026-11-28-11-04-24
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 In another terminal, ask which columns the model expects:
@@ -216,14 +216,14 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 In our run, sending the values as the file writes them (strings such as `" 0"` or `" 1.0600000000000000e+01"`), the date as `2016-05-20T00:00:00`, or `lights` as `"0"` gave the same values, and so did adding `Appliances` to a row.
 
-The served model gives no warning for a value outside what it learned from, and the prediction still changes. In the training rows, `rv1` and `rv2` lie between 0 and 50, `T_out` between −5 and 26.1 °C, and `lights` only holds `0` to `70` in steps of 10. For row 1:
+For a number outside what it learned from, the served model adds `warnings` (the column and `outside_range`) to the row, and still returns a prediction. In the training rows, `rv1` and `rv2` lie between about 0.005 and 50, `T_out` between −5 and 26.1 °C, and `lights` only holds `0` to `70` in steps of 10. For row 1:
 
 - `rv1` and `rv2` at 0, 13, 49 and 100 gave 76.6, 76.5, 74.6 and 72.7 (and 1,000 gave 72.7 again): any value of the random columns moves the prediction a little, by up to about 4 Wh here, inside the training range or not. A model meant for use is better trained without them, as the authors did in their R script: "Since rv1 and rv2 are not relevant, then removing them from the data sets".
 - `T_out` at 40 °C gave 59.8, and at −30 °C 91.2.
 - `lights` at 80 or at 5, values it never saw, gave 101.5 and 86.5.
 - The same reading dated in December 2016, a month it never saw, gave 59.6.
 
-Before you rely on a prediction, check that each input lies in the range of the training data.
+Of the values above, those with `warnings` are 0, 100 and 1,000 for `rv1` and `rv2`, 40 and −30 for `T_out`, and 80 for `lights`. A `lights` of 5, unseen but within the range, and the December date have none. Before you rely on a prediction, read its `warnings`, and also check that the inputs without one look like those of the training data.
 
 ## From an AI tool
 

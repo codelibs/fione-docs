@@ -142,7 +142,7 @@ Under **Serve it from your own system**, press **Download the serving bundle**. 
 ```sh
 unzip fione-serving-Revenue-model-2026-11-28-06-24-7.zip -d fione-serving-Revenue-model-2026-11-28-06-24-7
 cd fione-serving-Revenue-model-2026-11-28-06-24-7
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 In another terminal, ask which columns the model expects:
@@ -169,7 +169,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 `class_probabilities` follow the classes of `Revenue` in `domains`, `false` then `true`, so the second number is the probability of a purchase: 0.057 and 0.61, the same as `p_True` for these rows under **Make predictions**. A store's site would send the visit's values so far and act on that number.
 
-Send `Weekend` as JSON `true` or `false`. In our run, the text `"FALSE"` or `"TRUE"` was not read as either value: both gave the same probability for row 1 (0.067), different from that of `false` (0.057) and `true` (0.061). The string `"False"` gave the same result as `false`, but JSON booleans are the safe choice.
+Send `Weekend` as JSON `true` or `false`. In our run, the text `"FALSE"` or `"TRUE"` was not read as either value: both gave the same probability for row 1 (0.067), different from that of `false` (0.057) and `true` (0.061). Both answers carry an `unseen_value` entry in `warnings`. The string `"False"` gave the same result as `false`, but JSON booleans are the safe choice.
 
 ## From an AI tool
 

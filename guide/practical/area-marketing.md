@@ -186,9 +186,9 @@ Predict the 174 municipalities you set aside:
 
 1. On the **Prediction summary**, press **Make predictions**.
 2. Choose `new-areas.csv` and press **Upload**. Fione says that "new-areas" (174 rows) has every column the model needs, and marks 12 columns as **Not used by the model**: the ones you and Fione unchecked, including `地域コード` and the four public finance columns, and `人口1万人当たり飲食店数`. Keep `人口1万人当たり飲食店数` checked under **Columns in the result**, so that you can compare each estimate with the actual value.
-3. Press **Predict**. **Predictions** shows 174 rows × 130 columns and **Download predict_new-areas.csv**.
+3. Press **Predict**. **Predictions** shows 174 rows × 132 columns and **Download predict_new-areas.csv**.
 
-`predict` is the estimated number of restaurants per 10,000 people. The file you download is UTF-8, not Shift_JIS like the file you uploaded. Some of the 174 rows in our run, in the order of the file; the gap is the estimate × population ÷ 10,000 − the restaurants, the number of restaurants by which the area falls short of its estimate (negative: more restaurants than the estimate):
+`predict` is the estimated number of restaurants per 10,000 people. `predict_lower` and `predict_upper` are the ends of the [range of the prediction](/guide/automl#prediction-range). The file you download is UTF-8, not Shift_JIS like the file you uploaded. Some of the 174 rows in our run, in the order of the file; the gap is the estimate × population ÷ 10,000 − the restaurants, the number of restaurants by which the area falls short of its estimate (negative: more restaurants than the estimate):
 
 | Row | Municipality | Population | Restaurants | Per 10,000 | `predict` | Gap in restaurants |
 |---|---|---|---|---|---|---|
@@ -205,7 +205,7 @@ Over the 174 municipalities, which the model never learned from:
 - Of the 173 municipalities with at least one restaurant, half of the estimates were within 15.1% of the actual value, and 65% within 20%.
 - They were furthest off for the smallest municipalities, where one restaurant more or less moves the figure per 10,000 people a lot. Under 10,000 people (44 municipalities), the error was 13.9 on average; from 10,000 to 50,000 (80), 6.0; above 50,000 (50), 4.4.
 
-For a list of places to look at, sort by the gap in restaurants and look at the larger areas: of the 174 set-aside municipalities, the 50 above 50,000 people had their largest shortfalls in our run in Kawasaki city (about 878 restaurants fewer than the estimate), Hiroshima city (774), Nagano city (438) and Hachioji city in Tokyo (304). Per 10,000 people these are 5.7, 6.4, 11.7 and 5.3; the typical error in this size band was 4.4 on average (3.7 at the median), so only Nagano city stands clearly apart from the model's usual error. A shortfall may mean room for more restaurants, or it may have reasons the statistics do not show, such as residents who eat out in a neighbouring city. The list also depends on the model: the model trained with the logarithm put Hiroshima city at about 216 restaurants more than its estimate. Use the gap as a lead for a market study, not as proof of demand.
+For a list of places to look at, sort by the gap in restaurants and look at the larger areas: of the 174 set-aside municipalities, the 50 above 50,000 people had their largest shortfalls in our run in Kawasaki city (about 878 restaurants fewer than the estimate), Hiroshima city (774), Nagano city (438) and Hachioji city in Tokyo (304). Per 10,000 people these are 5.7, 6.4, 11.7 and 5.3; the typical error in this size band was 4.4 on average (3.7 at the median), so only Nagano city stands clearly apart from the model's usual error. A shortfall may mean room for more restaurants, or it may have reasons the statistics do not show, such as residents who eat out in a neighbouring city. The list also depends on the model: with another run or another `snapshot` image, the municipalities in it can change, and a shortfall can turn into an excess. The model trained with the logarithm put Hiroshima city at about 216 restaurants more than its estimate. Use the gap as a lead for a market study, not as proof of demand.
 
 Under the table, **Why these predictions** shows, for the first 5 rows, the columns that moved each estimate most. For row 1 (Iwamizawa city) it starts from an average prediction of 39.7; the workers in farming, forestry and fishing (`第1次産業就業者数`, value 2695) lower it by 19.8, the retail stores (`小売店数`, value 545) raise it by 19.2, the men outside the labour force (`非労働力人口（男）`, value 10443) lower it by 12.9, the establishments of personal services and entertainment (`事業所数（民営）（生活関連サービス業、娯楽業）`, value 288) raise it by 12.6 and the workers in services (`第3次産業就業者数`, value 24329) by 11.1; the other 112 columns together lower it by 9.1, ending at 40.8. Iwamizawa has 36.1.
 
@@ -216,7 +216,7 @@ Under **Serve it from your own system**, press **Download the serving bundle**. 
 ```sh
 unzip fione-serving-1-model-2026-11-28-13-19-35.zip -d fione-serving-1-model-2026-11-28-13-19-35
 cd fione-serving-1-model-2026-11-28-13-19-35
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 The bundle's name keeps only the `1` of the column name `人口1万人当たり飲食店数`. In another terminal, ask which columns the model expects:
@@ -250,16 +250,16 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 ```
 
 ```json
-{"predictions":[{"value":40.786370603192566},{"value":48.14966888335808}]}
+{"predictions":[{"value":40.786370603192566, ...},{"value":48.14966888335808, ...}]}
 ```
 
-`value` is the estimated number of restaurants per 10,000 people: about 40.8 and 48.1, the same as `predict` for these rows under **Make predictions**. The rows also hold the columns the model does not use, such as `飲食店数` and the answer; the server ignored them, and sending only the 117 columns gave the same values. A planning tool would send the statistics of each area it ranks, and compare the estimate with the restaurants it counts there.
+`value` is the estimated number of restaurants per 10,000 people: about 40.8 and 48.1, the same as `predict` for these rows under **Make predictions**. The `...` stands for `lower` and `upper`, the ends of the range of the prediction. The rows also hold the columns the model does not use, such as `飲食店数` and the answer; the server ignored them, and sending only the 117 columns gave the same values. A planning tool would send the statistics of each area it ranks, and compare the estimate with the restaurants it counts there.
 
 In our run:
 
 - Every one of the 117 columns has to be in the row: we left out each of them in turn, and each time both rows gave an error, such as "missing columns: ['保育所等数（基本票）']".
 - Numbers sent as strings (`"79306"`) gave the same values as numbers.
-- `null` for `小売店数` gave 32.9 for Iwamizawa instead of 40.8, with no warning; doubling it (1090) gave 59.0. A prefecture name the model has not seen (`"Hokkaido"` for `北海道`) gave 45.4, also with no warning.
+- `null` for `小売店数` gave 32.9 for Iwamizawa instead of 40.8, with no warning; doubling it (1090) gave 59.0. A prefecture name the model has not seen (`"Hokkaido"` for `北海道`) gave 45.4, with an `unseen_value` entry in `warnings`.
 
 ## From an AI tool
 

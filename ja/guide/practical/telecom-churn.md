@@ -171,7 +171,7 @@ PY
 ```sh
 unzip fione-serving-Churn-model-2026-11-28-06-57-10.zip -d fione-serving-Churn-model-2026-11-28-06-57-10
 cd fione-serving-Churn-model-2026-11-28-06-57-10
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 別のターミナルで、モデルが求める列を調べます。

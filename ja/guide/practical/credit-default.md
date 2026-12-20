@@ -37,7 +37,7 @@ curl -LO https://archive.ics.uci.edu/static/public/350/default+of+credit+card+cl
 unzip default+of+credit+card+clients.zip
 ```
 
-zip には `default of credit card clients.xls`(約 5.3 MB。名前に空白を含みます)が 1 つだけ入っています。古い `.xls` 形式の Excel ファイルで、CSV ではありません。Fione が受け取るのは CSV ファイルです。シートは 1 枚で、見出しが 2 行あります。1 行目は `X1`〜`X23` と `Y` という記号、2 行目が列名です。その下に 30,000 行 25 列があり、値はすべて整数、空のセルはありません。UCI の説明では、台湾のクレジットカード会員の支払いの延滞についてのデータです。
+zip には `default of credit card clients.xls`(約 5.3 MB。名前に空白を含みます)が 1 つだけ入っています。古い `.xls` 形式の Excel ファイルで、CSV ではありません。Fione は `.xls` を読めません(Excel のファイルで読めるのは `.xlsx` と `.xlsm` です)。シートは 1 枚で、見出しが 2 行あります。1 行目は `X1`〜`X23` と `Y` という記号、2 行目が列名です。その下に 30,000 行 25 列があり、値はすべて整数、空のセルはありません。UCI の説明では、台湾のクレジットカード会員の支払いの延滞についてのデータです。
 
 ## データの中身
 
@@ -105,10 +105,10 @@ head -n 29981 credit-card-clients.csv > train.csv
 
 1. **プロジェクト**でプロジェクトを作成し(私たちは `credit-default` としました)、開きます。
 2. **学習データをアップロード**を押し、`train.csv` を選んで**アップロードして分析**を押します。**データ分析**に 29,980 行、25 列、空のセル 0% と表示されます。
-3. **何を予測しますか？** で `default payment next month` を選びます。数値で書かれていますが、値が 2 種類なので、Fione は**分類**をすすめます。
+3. **何を予測しますか？** で `default payment next month` を選びます。数値で書かれていますが、値が 2 種類なので、Fione は**分類**をすすめます。また、データが 29,980 行 × 25 列あるため、最大実行時間を 10 分にしたと表示します。
 4. **どの列から学びますか？(入力する列)** では、Fione が `ID` のチェックを外し、**ID らしい**と表示して、「ID のようです。すべての値が異なるため、予測の役に立ちません。」という理由を添えています。ほかの 23 列はチェックされています。そのままにします。Fione は `SEX`、`EDUCATION`、`MARRIAGE`、`PAY_5`、`PAY_6` を**カテゴリ**、`PAY_0`〜`PAY_4` を含むほかの列を**数値**と判定します。Fione は、整数の列のうち異なる値が少ないものをカテゴリと読みます。このファイルでは `PAY_5` と `PAY_6` の値は 10 種類、ほかの `PAY_` の列は 11 種類です。私たちはそのままにしました。
 5. **予測の種類**は**分類**のままにします。
-6. **最大実行時間**で **10 分**を選びます(初期値は 3 分です。長く実行すると、より良いモデルが見つかることがあります)。
+6. **最大実行時間**は **10 分**のままにします。
 7. **実行**を押します。
 
 ![train.csv のデータ分析。default payment next month を予測し、ID は ID らしいとしてチェックが外れ、ほかの列をすべて入力にして、分類、10 分を選んだところ](./img/credit-default-analyze.png)
@@ -169,7 +169,7 @@ head -n 29981 credit-card-clients.csv > train.csv
 ```sh
 unzip fione-serving-default-payment-next-month-model-2026-11-28-07-32-12.zip -d fione-serving-default-payment-next-month-model-2026-11-28-07-32-12
 cd fione-serving-default-payment-next-month-model-2026-11-28-07-32-12
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 別のターミナルで、モデルが求める列を調べます。
@@ -200,4 +200,4 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 ## AI ツールから使う
 
-Claude や Codex などの AI ツールも、Fione の MCP エンドポイントを通して同じことができます。CSV のアップロード、学習、結果の確認、予測です。Fione が受け取るのは Excel ファイルではなく CSV なので、先に上の手順で変換しておきます。少数の会員なら、`predict` ツールに上の 2 行のような行を渡すと、行ごとに `predict`、`p_0`、`p_1` が返ります。上で学習したモデルについて MCP で直接呼ぶと、上の API と同じ確率(0.12 と 0.90)が返りました。クライアントのつなぎ方と頼み方は [MCP で AI ツールから AutoML を一通り実行する](/ja/guide/mcp) に、`predict` ツールは [新しい行を予測する](/ja/guide/mcp#新しい行を予測する) にあります。
+Claude や Codex などの AI ツールも、Fione の MCP エンドポイントを通して同じことができます。CSV のアップロード、学習、結果の確認、予測です。Fione は `.xls` を読めないので、先に上の手順で CSV に変換しておきます。少数の会員なら、`predict` ツールに上の 2 行のような行を渡すと、行ごとに `predict`、`p_0`、`p_1` が返ります。上で学習したモデルについて MCP で直接呼ぶと、上の API と同じ確率(0.12 と 0.90)が返りました。クライアントのつなぎ方と頼み方は [MCP で AI ツールから AutoML を一通り実行する](/ja/guide/mcp) に、`predict` ツールは [新しい行を予測する](/ja/guide/mcp#新しい行を予測する) にあります。

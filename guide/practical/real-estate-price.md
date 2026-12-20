@@ -136,7 +136,7 @@ wc -l train.csv new-sales.csv
 **Learning the target** is on **Training settings**, not on the guided **Data analysis** page.
 
 1. On **Projects**, create a project (we named it `real-estate-price`) and open it.
-2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 12,776 rows, 21 columns and 7.4% empty cells, with the Japanese column names.
+2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 12,776 rows, 21 columns and 7.4% empty cells, with the Japanese column names. At this point the last column, `取引の事情等`, is the column to predict, so it also says "The column to predict is empty in 12737 rows. Training refuses it: …". You choose the column to predict in step 4 below.
 3. Choose **Detailed** under **View** in the account menu (your name, top right), then follow **Advanced settings: every training parameter** on **Data analysis**. **Training settings** opens.
 4. Under **Column to predict**, choose `取引価格（総額）`. Fione says "The values to predict are 0 or more and skewed. If your score is a relative error (such as RMSLE), set "Learning the target" to Logarithm."
 5. Under **Prediction type**, choose **Regression**.
@@ -189,9 +189,9 @@ Predict the 4,138 sales of the fourth quarter of 2025 you set aside:
 
 1. On the **Prediction summary**, press **Make predictions**.
 2. Choose `new-sales.csv` and press **Upload**. Fione says that "new-sales" (4,138 rows) has every column the model needs, and marks `種類`, `価格情報区分`, `都道府県名`, `取引価格（総額）` and `取引時期` as **Not used by the model**. Keep `取引価格（総額）` checked under **Columns in the result**, so that you can compare each estimate with the price.
-3. Press **Predict**. **Predictions** shows 4,138 rows × 22 columns and **Download predict_new-sales.csv**.
+3. Press **Predict**. **Predictions** shows 4,138 rows × 24 columns and **Download predict_new-sales.csv**.
 
-`predict` is the estimated price in yen. The file you download is UTF-8, not Shift_JIS like the file you uploaded. Some of the 4,138 rows in our run, by their place in the file:
+`predict` is the estimated price in yen. `predict_lower` and `predict_upper` are the ends of the [range of the prediction](/guide/automl#prediction-range). The file you download is UTF-8, not Shift_JIS like the file you uploaded. Some of the 4,138 rows in our run, by their place in the file:
 
 | Row | Municipality and district | Floor plan, area | Built | `predict` (yen) | `取引価格（総額）` (yen) |
 |---|---|---|---|---|---|
@@ -222,7 +222,7 @@ Under **Serve it from your own system**, press **Download the serving bundle**. 
 ```sh
 unzip fione-serving-model-2026-11-28-12-20-30.zip -d fione-serving-model-2026-11-28-12-20-30
 cd fione-serving-model-2026-11-28-12-20-30
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 In another terminal, ask which columns the model expects:
@@ -244,16 +244,16 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 ```
 
 ```json
-{"predictions":[{"value":133532737.93675104},{"value":72353658.93712375}]}
+{"predictions":[{"value":133532737.93675104, ...},{"value":72353658.93712375, ...}]}
 ```
 
-`value` is the estimated price in yen: about 133,530,000 and 72,350,000, the same as `predict` for these rows under **Make predictions**. A pricing tool would send the description of each unit it prices, and show the estimate next to the asking price.
+`value` is the estimated price in yen: about 133,530,000 and 72,350,000, the same as `predict` for these rows under **Make predictions**. The `...` stands for `lower` and `upper`, the ends of the range of the prediction. A pricing tool would send the description of each unit it prices, and show the estimate next to the asking price.
 
 Send each value as it is written in the file. In our run:
 
-- Every column in `names` but the answer has to be in the row, even when it is empty: leaving out `取引の事情等` gave an error for the row ("missing columns"). Send an empty value as `null`, which gave the same price as **Make predictions**; an empty string `""` gave 106,860,176 yen for the Ariake unit instead.
-- `建築年` as `"2019年"` gave 133,532,738 yen; as the number `2019` or the string `"2019"`, 117,679,391 yen, with no warning.
-- Half-width letters where the file has full-width ones also changed the estimate silently: `"3LDK"` gave 122,971,410 yen and `"RC"` 129,108,398 yen.
+- Every column in `names` but the answer has to be in the row, even when it is empty: leaving out `取引の事情等` gave an error for the row ("missing columns"). Send an empty value as `null`, which gave the same price as **Make predictions**; an empty string `""` gave 106,860,176 yen for the Ariake unit instead (with an `unseen_value` entry in `warnings`).
+- `建築年` as `"2019年"` gave 133,532,738 yen; as the number `2019` or the string `"2019"`, 117,679,391 yen; those two answers carry an `unseen_value` entry in `warnings`.
+- Half-width letters where the file has full-width ones also changed the estimate: `"3LDK"` gave 122,971,410 yen and `"RC"` 129,108,398 yen, each with an `unseen_value` entry in `warnings`.
 - `最寄駅：距離（分）` as the number `7` or the string `"7"`, and `市区町村コード` as a number or a string, gave the same value. Adding `取引時期` and `種類` to a row changed nothing.
 
 ## From an AI tool
