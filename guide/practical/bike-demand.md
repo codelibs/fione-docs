@@ -113,7 +113,7 @@ The setting that checks each model on later hours, **Order of the rows in time**
 1. On **Projects**, create a project (we named it `bike-demand`) and open it.
 2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 16,637 rows, 17 columns and 0% empty cells.
 3. Choose **Detailed** under **View** in the account menu (your name, top right), then follow **Advanced settings: every training parameter** on **Data analysis**. **Training settings** opens.
-4. Under **Column to predict**, choose `cnt`. Fione says "1 columns predict the answer suspiciously well on their own. They stay checked: make sure each one is known at prediction time." and "The values to predict are 0 or more and skewed. If your score is a relative error (such as RMSLE), set "Learning the target" to Logarithm."
+4. Under **Column to predict**, choose `cnt`. Fione says "1 columns predict the answer suspiciously well on their own. They stay checked: make sure each one is known at prediction time.", "The answer looks like the number in “casual” plus the number in “registered” (plus a fixed number) on the rows that have both. If you will not have these columns when you make a prediction, uncheck them." and "The values to predict are 0 or more and skewed. If your score is a relative error (such as RMSLE), set "Learning the target" to Logarithm."
 5. Under **Prediction type**, choose **Regression**.
 6. Under **Which columns should the model learn from?**, Fione has unchecked `instant` ("Looks like an ID: every value is different, so it cannot help predict.") and checked the other 15. Uncheck `casual` and `registered`. Fione reads `dteday` as **Date**; leave it checked.
 7. Under **Maximum run time (minutes)**, enter `10`. Fione starts at 3, its recommendation for this size of data; a longer run can try more models.
@@ -193,7 +193,7 @@ Under **Serve it from your own system**, press **Download the serving bundle**. 
 ```sh
 unzip fione-serving-cnt-model-2026-11-28-10-31-22.zip -d fione-serving-cnt-model-2026-11-28-10-31-22
 cd fione-serving-cnt-model-2026-11-28-10-31-22
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 In another terminal, ask which columns the model expects:

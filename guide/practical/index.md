@@ -7,13 +7,13 @@ description: "Fione on open data for business problems, from the CSV to a model 
 
 These guides show Fione at work on business problems: which data you start from, how you train on it in Fione, what the model tells you, and how you run it as a prediction API from a Docker image. Each guide takes one use case from the download of an open dataset to a `curl` call of the served model.
 
-Every step, label, command and output in the guides comes from a run of the published `snapshot` images, `ghcr.io/codelibs/fione:snapshot` and `ghcr.io/codelibs/fione-serving:snapshot`. Scores are what that run produced; your run can differ a little.
+Every step, label, command and output in the guides comes from a run of the published `snapshot` images, `ghcr.io/codelibs/fione:snapshot` and `ghcr.io/codelibs/fione-serving:snapshot`. Scores, the order of the important columns and the predictions for single rows are what that run produced. The `snapshot` images are rebuilt as Fione changes, and a model is built from what training could try within the maximum run time, so your run can give other values, and an order or the answer for some rows can differ.
 
 This page covers what all guides share: starting Fione from the published images, the steps every guide follows, serving a model, and the rules for the data.
 
 ## Start Fione from the published images
 
-You need Docker with Compose v2, `git`, `openssl`, `unzip` and `curl`. The images are published for amd64 and arm64 (Apple silicon), so nothing is built on your machine.
+You need Docker with Compose v2, `git`, `openssl`, `unzip` and `curl`. Some guides also use `python3` to prepare the data or call the API. The images are published for amd64 and arm64 (Apple silicon), so nothing is built on your machine.
 
 Get the Compose file and set the secrets as in the [quick start](/guide/installation), then choose the `snapshot` images:
 
@@ -61,7 +61,7 @@ A guide that needs a setting the wizard does not show, such as **Order of the ro
 The **Serve it from your own system** card shows the command to run. For a model trained by the `snapshot` image it reads:
 
 ```sh
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 The bundle is named `fione-serving-<model name>-<model number>.zip` and holds a `model/` directory with `manifest.json` and `model.joblib`. In the directory where you downloaded it, unpack it into a directory of its own, so that the bundles of several guides stay apart, and run that command there. Use the name of your file; for the model our run trained on `iris.csv` from the quick start:
@@ -69,7 +69,7 @@ The bundle is named `fione-serving-<model name>-<model number>.zip` and holds a 
 ```sh
 unzip fione-serving-species-model-2026-11-28-05-57-5.zip -d fione-serving-species-model-2026-11-28-05-57-5
 cd fione-serving-species-model-2026-11-28-05-57-5
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 In another terminal, check that the server is up, ask which columns the model expects, and send rows to predict. For that iris model:
@@ -102,9 +102,9 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
   {"label":"virginica","index":2,"class_probabilities":[1.3214517158026447e-11,3.7432707265099512e-06,0.9999962567160591]}]}
 ```
 
-`GET /model` lists the input columns (`names`, the column to predict last) and the classes; `instance` in its full answer is a template row. `POST /invocations` returns one prediction per row, in order: for classification the `label`, its `index` and the `class_probabilities`, for regression a `value`. Press Ctrl+C to stop the server.
+`GET /model` lists the input columns (`names`, the column to predict last) and the classes; `instance` in its full answer is a template row. `POST /invocations` returns one prediction per row, in order: for classification the `label`, its `index` and the `class_probabilities`, for regression a `value`, with `lower` and `upper` when the model has a [range of the prediction](/guide/automl#prediction-range). A row unlike the training rows also has [`warnings`](/docs/serving#warnings). Press Ctrl+C to stop the server.
 
-The API asks for no key unless you set `FIONE_SERVING_API_KEY` (see [API key](/docs/serving#api-key)), and `-p 8081:8080` opens it on every network interface of this machine; use `-p 127.0.0.1:8081:8080` to keep it on this machine. For every endpoint, the error answers, per-column contributions and the limits, see [Fione Serving](/docs/serving).
+The API asks for no key unless you `export FIONE_SERVING_API_KEY` before the `docker run` (see [API key](/docs/serving#api-key)). With a key, add `-H "Authorization: Bearer $FIONE_SERVING_API_KEY"` to the guides' `curl` commands for `/model` and `/invocations`. `-p 8081:8080` opens the API on every network interface of this machine; use `-p 127.0.0.1:8081:8080` to keep it on this machine. For every endpoint, the error answers, per-column contributions and the limits, see [Fione Serving](/docs/serving).
 
 ## The data and its licences
 

@@ -174,7 +174,7 @@ head -n 234808 creditcard.csv > train.csv
 ```sh
 unzip fione-serving-Class-model-2026-11-28-09-25-19.zip -d fione-serving-Class-model-2026-11-28-09-25-19
 cd fione-serving-Class-model-2026-11-28-09-25-19
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 別のターミナルで、モデルが求める列を調べます。

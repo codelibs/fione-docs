@@ -7,13 +7,13 @@ description: 業務の課題を題材に、オープンデータの CSV から�
 
 このガイドでは、業務の課題に Fione を使う様子を示します。どんなデータから始め、Fione でどう学習し、モデルから何がわかり、Docker イメージで予測 API としてどう動かすかです。各ガイドは 1 つのユースケースについて、オープンデータのダウンロードから、動かしたモデルを `curl` で呼ぶところまで進めます。
 
-ガイドの手順・ラベル・コマンド・出力は、どれも公開されている `snapshot` イメージ(`ghcr.io/codelibs/fione:snapshot` と `ghcr.io/codelibs/fione-serving:snapshot`)で実際に実行したものです。スコアはその実行で得られた値で、お手元の実行では少し変わることがあります。
+ガイドの手順・ラベル・コマンド・出力は、どれも公開されている `snapshot` イメージ(`ghcr.io/codelibs/fione:snapshot` と `ghcr.io/codelibs/fione-serving:snapshot`)で実際に実行したものです。スコア、重要な列の順位、行ごとの予測は、その実行で得られた値です。`snapshot` イメージは Fione の変更に合わせて作り直され、学習は最大実行時間の中で試せたモデルから作るので、お手元の実行では値が変わり、順位や一部の行の答えが入れ替わることもあります。
 
 このページには、すべてのガイドに共通する内容をまとめています。公開イメージでの Fione の起動、どのガイドでも行う手順、モデルを API として動かす方法、データの扱いです。
 
 ## 公開イメージで Fione を起動する
 
-Compose v2 付きの Docker、`git`、`openssl`、`unzip`、`curl` が必要です。イメージは amd64 と arm64(Apple シリコン)向けに公開されているので、手元でのビルドは要りません。
+Compose v2 付きの Docker、`git`、`openssl`、`unzip`、`curl` が必要です。一部のガイドでは、データの準備や API の呼び出しに `python3` も使います。イメージは amd64 と arm64(Apple シリコン)向けに公開されているので、手元でのビルドは要りません。
 
 [クイックスタート](/ja/guide/installation) と同じように Compose ファイルを取得してシークレットを設定し、`snapshot` イメージを指定します。
 
@@ -61,7 +61,7 @@ docker pull ghcr.io/codelibs/fione-serving:snapshot
 **自分のシステムで使う**のカードに、実行するコマンドが表示されます。`snapshot` イメージで学習したモデルでは次のとおりです。
 
 ```sh
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 ダウンロードされるファイルの名前は `fione-serving-<モデル名>-<モデルの番号>.zip` で、`manifest.json` と `model.joblib` が入った `model/` ディレクトリがあります。ダウンロードしたディレクトリで、ファイルごとに専用のディレクトリへ展開し(いくつものガイドのファイルが混ざらないようにするためです)、そこでこのコマンドを実行します。ファイル名は自分のものに置き換えてください。クイックスタートの `iris.csv` で私たちが学習したモデルでは次のとおりです。
@@ -69,7 +69,7 @@ docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-se
 ```sh
 unzip fione-serving-species-model-2026-11-28-05-57-5.zip -d fione-serving-species-model-2026-11-28-05-57-5
 cd fione-serving-species-model-2026-11-28-05-57-5
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 別のターミナルで、サーバーが動いていることを確かめ、モデルが求める列を調べ、予測したい行を送ります。このアヤメのモデルでは次のようになります。
@@ -102,9 +102,9 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
   {"label":"virginica","index":2,"class_probabilities":[1.3214517158026447e-11,3.7432707265099512e-06,0.9999962567160591]}]}
 ```
 
-`GET /model` は入力する列(`names`。最後が予測する列)とクラスを返します。完全な応答にある `instance` は、リクエストする行のひな形です。`POST /invocations` は行ごとに 1 つの予測を順に返します。分類では `label`、その `index`、`class_probabilities`、回帰では `value` です。サーバーを止めるには Ctrl+C を押します。
+`GET /model` は入力する列(`names`。最後が予測する列)とクラスを返します。完全な応答にある `instance` は、リクエストする行のひな形です。`POST /invocations` は行ごとに 1 つの予測を順に返します。分類では `label`、その `index`、`class_probabilities`、回帰では `value` です。回帰のモデルに[予測の幅](/ja/guide/automl#prediction-range)があれば、下限の `lower` と上限の `upper` も返ります。学習した行と様子が違う行には、[`warnings`](/ja/docs/serving#warnings) も付きます。サーバーを止めるには Ctrl+C を押します。
 
-この API は `FIONE_SERVING_API_KEY` を設定しない限りキーを求めません([API キー](/ja/docs/serving#api-key)を参照)。`-p 8081:8080` ではこのマシンのすべてのネットワークインターフェースに公開されます。このマシンだけで使うなら `-p 127.0.0.1:8081:8080` にしてください。すべてのエンドポイント、エラーの応答、列ごとの寄与、上限については [Fione Serving](/ja/docs/serving) をご覧ください。
+この API は、`docker run` の前に `export FIONE_SERVING_API_KEY` しない限りキーを求めません([API キー](/ja/docs/serving#api-key)を参照)。キーを設定した場合は、ガイドの `/model` と `/invocations` への `curl` に `-H "Authorization: Bearer $FIONE_SERVING_API_KEY"` を足してください。`-p 8081:8080` ではこのマシンのすべてのネットワークインターフェースに公開されます。このマシンだけで使うなら `-p 127.0.0.1:8081:8080` にしてください。すべてのエンドポイント、エラーの応答、列ごとの寄与、上限については [Fione Serving](/ja/docs/serving) をご覧ください。
 
 ## データとライセンス
 

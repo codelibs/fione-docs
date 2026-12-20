@@ -71,7 +71,7 @@ The third row is a run with a high torque on a tool used for 191 minutes; it fai
 
 Before training, look at four things.
 
-First, the five failure-mode columns. Whether to keep a column depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? `TWF`, `HDF`, `PWF`, `OSF` and `RNF` say in which way the run failed. They are known only once the failure has happened, and according to UCI, `Machine failure` is set to `1` when at least one of them is `1`: they are the answer, split into five. A model that learns from them would look almost perfect in training and could not be used before a run, when no failure has happened yet. Fione does not flag them; you uncheck them. In [Read the results](#read-the-results) we show what happens when they are kept. The file does not follow UCI's rule in every row: 18 rows have `RNF` `1` and `Machine failure` `0`, and 9 rows have `Machine failure` `1` and all five columns `0`. Nothing in the data says how these 9 failed, so the model may not be able to predict them.
+First, the five failure-mode columns. Whether to keep a column depends on two things: is the value known at the moment you predict, and is it computed from the outcome you are predicting? `TWF`, `HDF`, `PWF`, `OSF` and `RNF` say in which way the run failed. They are known only once the failure has happened, and according to UCI, `Machine failure` is set to `1` when at least one of them is `1`: they are the answer, split into five. A model that learns from them would look almost perfect in training and could not be used before a run, when no failure has happened yet. Fione flags `TWF`, `HDF`, `PWF` and `OSF` ("Most rows hold nothing (or one value) here, and its other values come with one answer only: it may have been filled in once the answer was known. Check that it is known at prediction time.") but leaves them checked, and does not flag `RNF`; you uncheck all five. In [Read the results](#read-the-results) we show what happens when they are kept. The file does not follow UCI's rule in every row: 18 rows have `RNF` `1` and `Machine failure` `0`, and 9 rows have `Machine failure` `1` and all five columns `0`. Nothing in the data says how these 9 failed, so the model may not be able to predict them.
 
 Second, the identifiers. `UDI` is the row number and `Product ID` is different in every row, so neither can help predict a new run. Fione unchecks both by itself, as "Looks like an ID". The quality variant they carry is in `Type`, which stays.
 
@@ -103,7 +103,7 @@ Keep the five failure-mode columns in both files: you will uncheck them in Fione
 1. On **Projects**, create a project (we named it `predictive-maintenance`) and open it.
 2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 9,500 rows, 14 columns and 0% empty cells.
 3. Under **What do you want to predict?**, choose `Machine failure`. Fione sees two values in it and suggests **Classification**.
-4. Under **Which columns should the model learn from?**, Fione has unchecked `UDI` and `Product ID` ("Looks like an ID: every value is different, so it cannot help predict."); the other 11 inputs are checked. Uncheck `TWF`, `HDF`, `PWF`, `OSF` and `RNF`. Fione reads `Type` and the five failure-mode columns as **Category** and the five measurements as **Number**.
+4. Above the list of columns, Fione says "4 columns predict the answer suspiciously well on their own. They stay checked: make sure each one is known at prediction time." Under **Which columns should the model learn from?**, Fione has unchecked `UDI` and `Product ID` ("Looks like an ID: every value is different, so it cannot help predict."); the other 11 inputs are checked. Uncheck `TWF`, `HDF`, `PWF`, `OSF` and `RNF`. Fione reads `Type` and the five failure-mode columns as **Category** and the five measurements as **Number**.
 5. Keep **Classification** under **Prediction type**.
 6. Under **Maximum run time**, choose **10 min** (the default is 3 min; a longer run can find better models).
 7. Press **Run**.
@@ -167,7 +167,7 @@ Under **Serve it from your own system**, press **Download the serving bundle**. 
 ```sh
 unzip fione-serving-Machine-failure-model-2026-11-28-08-42-17.zip -d fione-serving-Machine-failure-model-2026-11-28-08-42-17
 cd fione-serving-Machine-failure-model-2026-11-28-08-42-17
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 In another terminal, ask which columns the model expects:
@@ -194,7 +194,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 `class_probabilities` follow the classes of `Machine failure` in `domains`, `0` then `1`, so the second number is the probability of a failure: 0.98 and 0.44, the same as `p_1` for these rows under **Make predictions**. A plant's system would send each planned run's values, keep its own run or machine number next to the answer, and flag the runs above the probability it chooses.
 
-Send `Type` as the capital letter, as in the CSV, and the temperatures in kelvin. In our run, sending `"l"` instead of `"L"` gave no error but a different probability (0.90 instead of 0.98), and so did an air temperature in degrees Celsius (25.45 instead of 298.6 gave 0.94). Leaving out a column gave an error for that row ("missing columns"). Adding `UDI`, `Product ID`, `Machine failure` and the five failure-mode columns to a row, or sending the numbers as strings such as `"1361"`, gave the same probabilities.
+Send `Type` as the capital letter, as in the CSV, and the temperatures in kelvin. In our run, sending `"l"` instead of `"L"` gave no error but a different probability (0.90 instead of 0.98), and so did an air temperature in degrees Celsius (25.45 instead of 298.6 gave 0.94). Both answers carry `warnings`. Leaving out a column gave an error for that row ("missing columns"). Adding `UDI`, `Product ID`, `Machine failure` and the five failure-mode columns to a row, or sending the numbers as strings such as `"1361"`, gave the same probabilities.
 
 ## From an AI tool
 

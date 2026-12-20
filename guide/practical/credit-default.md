@@ -37,7 +37,7 @@ curl -LO https://archive.ics.uci.edu/static/public/350/default+of+credit+card+cl
 unzip default+of+credit+card+clients.zip
 ```
 
-The zip holds one file, `default of credit card clients.xls` (about 5.3 MB; the name has spaces in it). It is an Excel file in the older `.xls` format, not a CSV, and Fione takes CSV files. Its one sheet has two header rows: the first holds the codes `X1` to `X23` and `Y`, the second the column names. Below them are 30,000 rows and 25 columns, all whole numbers, and no empty cells. According to UCI, the data is about the default payments of credit card clients in Taiwan.
+The zip holds one file, `default of credit card clients.xls` (about 5.3 MB; the name has spaces in it). It is an Excel file in the older `.xls` format, not a CSV. Fione cannot read `.xls` files (of Excel files, it reads `.xlsx` and `.xlsm`). Its one sheet has two header rows: the first holds the codes `X1` to `X23` and `Y`, the second the column names. Below them are 30,000 rows and 25 columns, all whole numbers, and no empty cells. According to UCI, the data is about the default payments of credit card clients in Taiwan.
 
 ## The data
 
@@ -105,10 +105,10 @@ Keep `ID` in both files. The model does not use it (Fione unchecks it, see below
 
 1. On **Projects**, create a project (we named it `credit-default`) and open it.
 2. Press **Upload training data**, choose `train.csv` and press **Upload and analyze**. **Data analysis** shows 29,980 rows, 25 columns and 0% empty cells.
-3. Under **What do you want to predict?**, choose `default payment next month`. Fione sees two values in it and suggests **Classification**, although they are written as numbers.
+3. Under **What do you want to predict?**, choose `default payment next month`. Fione sees two values in it and suggests **Classification**, although they are written as numbers. It also says that, with 29,980 rows and 25 columns, it has set the maximum run time to 10 minutes.
 4. Under **Which columns should the model learn from?**, Fione has unchecked `ID`, marked **ID-like**, with the reason "Looks like an ID: every value is different, so it cannot help predict." The other 23 columns are checked. Leave them as they are. Fione reads `SEX`, `EDUCATION`, `MARRIAGE`, `PAY_5` and `PAY_6` as **Category** and the others, `PAY_0` to `PAY_4` among them, as **Number**. It reads a column of whole numbers as a category when it has few different values: `PAY_5` and `PAY_6` have 10 in this file, the other `PAY_` columns 11. We left that as it was.
 5. Keep **Classification** under **Prediction type**.
-6. Under **Maximum run time**, choose **10 min** (the default is 3 min; a longer run can find better models).
+6. Keep **10 min** under **Maximum run time**.
 7. Press **Run**.
 
 ![Data analysis for train.csv, with default payment next month to predict, ID unchecked as ID-like, every other column as input, Classification and 10 min](./img/credit-default-analyze.png)
@@ -169,7 +169,7 @@ Under **Serve it from your own system**, press **Download the serving bundle**. 
 ```sh
 unzip fione-serving-default-payment-next-month-model-2026-11-28-07-32-12.zip -d fione-serving-default-payment-next-month-model-2026-11-28-07-32-12
 cd fione-serving-default-payment-next-month-model-2026-11-28-07-32-12
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 In another terminal, ask which columns the model expects:
@@ -200,4 +200,4 @@ In our run, adding `ID` to each row, or sending the values as strings such as `"
 
 ## From an AI tool
 
-AI tools such as Claude and Codex can do the same through Fione's MCP endpoint: upload the CSV, train, read the results and predict. Fione takes the CSV, not the Excel file, so convert it first as above. For a few accounts, the `predict` tool takes rows like the two above and returns `predict`, `p_0` and `p_1` for each. Called directly over MCP for the model trained above, it returned the same probabilities as the API above (0.12 and 0.90). How to connect a client and what to ask is in [Run the AutoML loop from an AI tool with MCP](/guide/mcp), and the `predict` tool in [Predicting new rows](/guide/mcp#predicting-new-rows).
+AI tools such as Claude and Codex can do the same through Fione's MCP endpoint: upload the CSV, train, read the results and predict. Fione cannot read the `.xls` file, so convert it to CSV first as above. For a few accounts, the `predict` tool takes rows like the two above and returns `predict`, `p_0` and `p_1` for each. Called directly over MCP for the model trained above, it returned the same probabilities as the API above (0.12 and 0.90). How to connect a client and what to ask is in [Run the AutoML loop from an AI tool with MCP](/guide/mcp), and the `predict` tool in [Predicting new rows](/guide/mcp#predicting-new-rows).

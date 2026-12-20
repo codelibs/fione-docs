@@ -182,7 +182,7 @@ head -n 45192 bank-full.csv > train.csv
 ```sh
 unzip fione-serving-y-model-2026-11-28-08-00-14.zip -d fione-serving-y-model-2026-11-28-08-00-14
 cd fione-serving-y-model-2026-11-28-08-00-14
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 別のターミナルで、モデルが求める列を調べます。
@@ -209,7 +209,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 `class_probabilities` は `domains` にある `y` のクラスの順(`no`、`yes`)に並ぶので、2 つ目の数字が「はい」の確率です。0.76 と 0.05 で、**予測する**で得たこれらの行の `p_yes` と同じです。銀行のシステムからは顧客ごとの値を送り、自社の顧客番号を答えの横に保ったまま、この数字で電話のリストを並べます。
 
-`default`、`housing`、`loan` は、CSV と同じく文字列の `"yes"` と `"no"` で送ってください。私たちの実行では、`"no"` の代わりに JSON の `false` を送ると、エラーにはならずに違う確率(0.75 と 0.04)が返りました。行に `duration` や `y` を加えても、数値を `"68"` のような文字列で送っても、同じ確率になりました。
+`default`、`housing`、`loan` は、CSV と同じく文字列の `"yes"` と `"no"` で送ってください。私たちの実行では、`"no"` の代わりに JSON の `false` を送ると、エラーにはならずに違う確率(0.75 と 0.04)が返りました(`warnings` に `unseen_value` が付きます)。行に `duration` や `y` を加えても、数値を `"68"` のような文字列で送っても、同じ確率になりました。
 
 ## AI ツールから使う
 

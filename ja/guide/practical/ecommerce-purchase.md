@@ -142,7 +142,7 @@ head -n 12311 online_shoppers_intention.csv > train.csv
 ```sh
 unzip fione-serving-Revenue-model-2026-11-28-06-24-7.zip -d fione-serving-Revenue-model-2026-11-28-06-24-7
 cd fione-serving-Revenue-model-2026-11-28-06-24-7
-docker run --rm -p 8081:8080 -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
+docker run --rm -p 8081:8080 -e FIONE_SERVING_API_KEY -v "$PWD/model:/model:ro" ghcr.io/codelibs/fione-serving:snapshot
 ```
 
 別のターミナルで、モデルが求める列を調べます。
@@ -169,7 +169,7 @@ curl -s -X POST localhost:8081/invocations -H 'Content-Type: application/json' -
 
 `class_probabilities` は `domains` にある `Revenue` のクラスの順(`false`、`true`)に並ぶので、2 つ目の数字が購入の確率です。0.057 と 0.61 で、**予測する**で得たこれらの行の `p_True` と同じです。サイトからは、その訪問のそれまでの値を送り、この数字に応じて手を打ちます。
 
-`Weekend` は JSON の `true` か `false` で送ってください。私たちの実行では、文字列の `"FALSE"` や `"TRUE"` はどちらの値としても読まれませんでした。1 行目ではどちらも同じ確率(0.067)になり、`false`(0.057)とも `true`(0.061)とも違いました。文字列の `"False"` は `false` と同じ結果になりましたが、JSON の真偽値で送るのが確実です。
+`Weekend` は JSON の `true` か `false` で送ってください。私たちの実行では、文字列の `"FALSE"` や `"TRUE"` はどちらの値としても読まれませんでした。1 行目ではどちらも同じ確率(0.067)になり、`false`(0.057)とも `true`(0.061)とも違いました。どちらの応答にも `warnings`(`unseen_value`)が付きます。文字列の `"False"` は `false` と同じ結果になりましたが、JSON の真偽値で送るのが確実です。
 
 ## AI ツールから使う
 
